@@ -55,7 +55,7 @@ describe.skipIf(!RUN)("webhook Revolut con base de datos real (sandbox)", () => 
     vi.stubGlobal("fetch", async (input: any, init?: any) => {
       const url = String(input instanceof Request ? input.url : input);
       if (url.startsWith("https://sandbox-merchant.revolut.com/api/orders/")) {
-        const r = remotes.get(decodeURIComponent(url.split("/").pop()!));
+        const r = remotes.get(decodeURIComponent(url.split("/").pop() ?? ""));
         return new Response(JSON.stringify(r ?? {}), { status: r ? 200 : 404 });
       }
       if (url.includes("merchant.revolut.com")) throw new Error("unexpected Revolut call " + url);

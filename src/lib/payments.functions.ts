@@ -49,6 +49,8 @@ export const createCreditsCheckout = createServerFn({ method: 'POST' })
       .parse(input),
   )
   .handler(async ({ data, context }): Promise<CheckoutResult> => {
+    // Con el gate de Revolut live activo, las compras nuevas van solo a Revolut.
+    if (process.env.REVOLUT_LIVE_ENABLED === 'true') return { error: 'stripe_checkout_disabled' };
     try {
       const stripe = createStripeClient(data.environment);
       const userId = context.userId as string;

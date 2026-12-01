@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { StripeEmbeddedCheckoutInline } from "@/components/stripe-embedded-checkout";
 import { createPlisioInvoice } from "@/lib/plisio.functions";
+import { createRevolutCheckout, getCardCheckoutMode } from "@/lib/revolut.functions";
 
 
 
@@ -52,6 +53,32 @@ export function PurchaseCard() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [cryptoLoading, setCryptoLoading] = useState(false);
   const createPlisio = useServerFn(createPlisioInvoice);
+  const createRevolut = useServerFn(createRevolutCheckout);
+  const fetchCardMode = useServerFn(getCardCheckoutMode);
+  const [cardLoading, setCardLoading] = useState(false);
+
+  async function handleCardPay() {
+    if (cardLoading) return;
+    setCardLoading(true);
+    try {
+      // El servidor decide el proveedor (Stripe actual, Revolut sandbox para
+      // cuentas de prueba, o Revolut live cuando el gate está activo).
+      const { mode } = await fetchCardMode();
+      if (mode === "stripe") {
+        setCheckoutOpen(true);
+        setCardLoading(false);
+        return;
+      }
+      if (mode === "unavailable") throw new Error("card_unavailable");
+      const res = await createRevolut({ data: { credits } });
+      if ("error" in res) throw new Error(res.error);
+      window.location.href = res.checkout_url;
+    } catch (e) {
+      console.error("[card] checkout error", e);
+      toast.error(t("purchase.cardError"));
+      setCardLoading(false);
+    }
+  }
 
 
   useEffect(() => {
@@ -167,12 +194,13 @@ export function PurchaseCard() {
 
             <div className="md:w-[260px] w-full flex flex-col gap-3">
               <button
-                onClick={() => setCheckoutOpen(true)}
-                className="group relative w-full overflow-hidden rounded-xl px-4 py-3.5 font-semibold text-primary-foreground shadow-glow transition hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
+                onClick={handleCardPay}
+                disabled={cardLoading}
+                className="disabled:opacity-60 group relative w-full overflow-hidden rounded-xl px-4 py-3.5 font-semibold text-primary-foreground shadow-glow transition hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
                 style={{ background: "var(--gradient-primary)" }}
               >
                 <span className="relative flex items-center justify-center gap-2">
-                  <CreditCard className="h-5 w-5" />
+                  {cardLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}
                   {t("purchase.payCard")}
                 </span>
                 <span

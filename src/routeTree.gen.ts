@@ -23,6 +23,7 @@ import { Route as SettingsDesktopRouteImport } from './routes/settings.desktop'
 import { Route as AnalysisIdRouteImport } from './routes/analysis.$id'
 import { Route as ApiPublicScriptsFileRouteImport } from './routes/api/public/scripts/$file'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
+import { Route as ApiPublicPaymentsRevolutWebhookRouteImport } from './routes/api/public/payments/revolut-webhook'
 import { Route as ApiPublicPaymentsPlisioWebhookRouteImport } from './routes/api/public/payments/plisio-webhook'
 import { Route as ApiPublicDesktopWhoamiRouteImport } from './routes/api/public/desktop/whoami'
 import { Route as ApiPublicDesktopSubmitAnalysisRouteImport } from './routes/api/public/desktop/submit-analysis'
@@ -100,6 +101,12 @@ const ApiPublicPaymentsWebhookRoute =
     path: '/api/public/payments/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPaymentsRevolutWebhookRoute =
+  ApiPublicPaymentsRevolutWebhookRouteImport.update({
+    id: '/api/public/payments/revolut-webhook',
+    path: '/api/public/payments/revolut-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaymentsPlisioWebhookRoute =
   ApiPublicPaymentsPlisioWebhookRouteImport.update({
     id: '/api/public/payments/plisio-webhook',
@@ -147,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/api/public/desktop/submit-analysis': typeof ApiPublicDesktopSubmitAnalysisRoute
   '/api/public/desktop/whoami': typeof ApiPublicDesktopWhoamiRoute
   '/api/public/payments/plisio-webhook': typeof ApiPublicPaymentsPlisioWebhookRoute
+  '/api/public/payments/revolut-webhook': typeof ApiPublicPaymentsRevolutWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/scripts/$file': typeof ApiPublicScriptsFileRoute
 }
@@ -168,6 +176,7 @@ export interface FileRoutesByTo {
   '/api/public/desktop/submit-analysis': typeof ApiPublicDesktopSubmitAnalysisRoute
   '/api/public/desktop/whoami': typeof ApiPublicDesktopWhoamiRoute
   '/api/public/payments/plisio-webhook': typeof ApiPublicPaymentsPlisioWebhookRoute
+  '/api/public/payments/revolut-webhook': typeof ApiPublicPaymentsRevolutWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/scripts/$file': typeof ApiPublicScriptsFileRoute
 }
@@ -190,6 +199,7 @@ export interface FileRoutesById {
   '/api/public/desktop/submit-analysis': typeof ApiPublicDesktopSubmitAnalysisRoute
   '/api/public/desktop/whoami': typeof ApiPublicDesktopWhoamiRoute
   '/api/public/payments/plisio-webhook': typeof ApiPublicPaymentsPlisioWebhookRoute
+  '/api/public/payments/revolut-webhook': typeof ApiPublicPaymentsRevolutWebhookRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/api/public/scripts/$file': typeof ApiPublicScriptsFileRoute
 }
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop/submit-analysis'
     | '/api/public/desktop/whoami'
     | '/api/public/payments/plisio-webhook'
+    | '/api/public/payments/revolut-webhook'
     | '/api/public/payments/webhook'
     | '/api/public/scripts/$file'
   fileRoutesByTo: FileRoutesByTo
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop/submit-analysis'
     | '/api/public/desktop/whoami'
     | '/api/public/payments/plisio-webhook'
+    | '/api/public/payments/revolut-webhook'
     | '/api/public/payments/webhook'
     | '/api/public/scripts/$file'
   id:
@@ -255,6 +267,7 @@ export interface FileRouteTypes {
     | '/api/public/desktop/submit-analysis'
     | '/api/public/desktop/whoami'
     | '/api/public/payments/plisio-webhook'
+    | '/api/public/payments/revolut-webhook'
     | '/api/public/payments/webhook'
     | '/api/public/scripts/$file'
   fileRoutesById: FileRoutesById
@@ -277,6 +290,7 @@ export interface RootRouteChildren {
   ApiPublicDesktopSubmitAnalysisRoute: typeof ApiPublicDesktopSubmitAnalysisRoute
   ApiPublicDesktopWhoamiRoute: typeof ApiPublicDesktopWhoamiRoute
   ApiPublicPaymentsPlisioWebhookRoute: typeof ApiPublicPaymentsPlisioWebhookRoute
+  ApiPublicPaymentsRevolutWebhookRoute: typeof ApiPublicPaymentsRevolutWebhookRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   ApiPublicScriptsFileRoute: typeof ApiPublicScriptsFileRoute
 }
@@ -381,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/payments/revolut-webhook': {
+      id: '/api/public/payments/revolut-webhook'
+      path: '/api/public/payments/revolut-webhook'
+      fullPath: '/api/public/payments/revolut-webhook'
+      preLoaderRoute: typeof ApiPublicPaymentsRevolutWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payments/plisio-webhook': {
       id: '/api/public/payments/plisio-webhook'
       path: '/api/public/payments/plisio-webhook'
@@ -437,6 +458,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDesktopSubmitAnalysisRoute: ApiPublicDesktopSubmitAnalysisRoute,
   ApiPublicDesktopWhoamiRoute: ApiPublicDesktopWhoamiRoute,
   ApiPublicPaymentsPlisioWebhookRoute: ApiPublicPaymentsPlisioWebhookRoute,
+  ApiPublicPaymentsRevolutWebhookRoute: ApiPublicPaymentsRevolutWebhookRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   ApiPublicScriptsFileRoute: ApiPublicScriptsFileRoute,
 }

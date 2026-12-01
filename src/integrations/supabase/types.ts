@@ -79,6 +79,7 @@ export type Database = {
           amount: number
           created_at: string
           id: string
+          provider_ref: string | null
           source: string
           stripe_session_id: string | null
           token_id: string | null
@@ -89,6 +90,7 @@ export type Database = {
           amount: number
           created_at?: string
           id?: string
+          provider_ref?: string | null
           source?: string
           stripe_session_id?: string | null
           token_id?: string | null
@@ -98,6 +100,7 @@ export type Database = {
           amount?: number
           created_at?: string
           id?: string
+          provider_ref?: string | null
           source?: string
           stripe_session_id?: string | null
           token_id?: string | null
@@ -234,6 +237,25 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_test_accounts: {
+        Row: {
+          account_id: string
+          created_at: string
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          note?: string | null
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
       plisio_invoices: {
         Row: {
           account_id: string
@@ -271,6 +293,96 @@ export type Database = {
         }
         Relationships: []
       }
+      revolut_orders: {
+        Row: {
+          account_id: string
+          amount_minor: number
+          created_at: string
+          credited_at: string | null
+          credits: number
+          currency: string
+          environment: string
+          id: string
+          reference: string
+          revolut_order_id: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount_minor: number
+          created_at?: string
+          credited_at?: string | null
+          credits: number
+          currency?: string
+          environment: string
+          id?: string
+          reference: string
+          revolut_order_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          amount_minor?: number
+          created_at?: string
+          credited_at?: string | null
+          credits?: number
+          currency?: string
+          environment?: string
+          id?: string
+          reference?: string
+          revolut_order_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      revolut_sandbox_credits: {
+        Row: {
+          account_id: string
+          credits: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          credits?: number
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          credits?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      revolut_webhook_events: {
+        Row: {
+          digest: string
+          environment: string
+          event: string | null
+          received_at: string
+          revolut_order_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          digest: string
+          environment: string
+          event?: string | null
+          received_at?: string
+          revolut_order_id?: string | null
+        }
+        Update: {
+          digest?: string
+          environment?: string
+          event?: string | null
+          received_at?: string
+          revolut_order_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -301,6 +413,10 @@ export type Database = {
           p_user_agent: string
           p_user_id: string
         }
+        Returns: string
+      }
+      revolut_apply_completed_order: {
+        Args: { _amount_minor: number; _currency: string; _order_id: string }
         Returns: string
       }
     }

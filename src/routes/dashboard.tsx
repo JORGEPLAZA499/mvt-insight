@@ -24,11 +24,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { openPurchaseCard, PurchaseCard } from "@/components/purchase-card";
 import { PaymentSuccessModal } from "@/components/payment-success-modal";
 import { LegalAcceptanceModal } from "@/components/legal-acceptance-modal";
+import { getRevolutOrderStatus } from "@/lib/revolut.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Dashboard — Spyware Forensic Analyzer" }] }),
-  validateSearch: (search: Record<string, unknown>): { checkout?: string; session_id?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { checkout?: string; session_id?: string; ref?: string } => ({
     checkout: typeof search.checkout === "string" ? search.checkout : undefined,
+    ref: typeof search["ref"] === "string" ? search["ref"] : undefined,
     session_id: typeof search.session_id === "string" ? search.session_id : undefined,
   }),
   component: Dashboard,
@@ -80,6 +83,50 @@ function Dashboard() {
       navigate({ to: "/dashboard", search: {}, replace: true });
     }
   }, [search.checkout, navigate]);
+
+  // Retorno de Revolut: solo lectura del estado; el abono lo hace el webhook firmado.
+  const fetchRevolutStatus = useServerFn(getRevolutOrderStatus);
+  const [revolutRef, setRevolutRef] = useState<string | null>(null);
+  useEffect(() => {
+    if (search.checkout !== "revolut" || !search.ref) return;
+    setRevolutRef(search.ref);
+    navigate({ to: "/dashboard", search: {}, replace: true });
+  }, [search.checkout, search.ref, navigate]);
+  useEffect(() => {
+    if (!revolutRef) return;
+    const ref = revolutRef;
+    let alive = true;
+    let tries = 0;
+    const tick = async () => {
+      if (!alive) return;
+      tries++;
+      try {
+        const r = await fetchRevolutStatus({ data: { reference: ref } });
+        if (!alive || !r.found) return;
+        if (r.credited) {
+          if (r.environment === "live") {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+              const { data: acc } = await supabase.from("accounts").select("credits").eq("id", user.id).maybeSingle();
+              if (alive && acc) setCredits(acc.credits ?? 0);
+            }
+            setSuccessOpen(true);
+          } else {
+            toast.success(t("purchase.revolutSandbox"));
+          }
+          return;
+        }
+        if (r.status === "cancelled" || r.status === "failed" || r.status === "error") {
+          toast.error(t("purchase.revolutFailed"));
+          return;
+        }
+      } catch { /* reintenta */ }
+      if (tries === 1) toast.message(t("purchase.revolutPending"));
+      if (tries < 20) setTimeout(tick, 3000);
+    };
+    tick();
+    return () => { alive = false; };
+  }, [revolutRef, fetchRevolutStatus, t]);
 
   const stats = useMemo(() => {
     const total = items.length;

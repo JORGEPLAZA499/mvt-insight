@@ -20,65 +20,10 @@ function verifyPlisioHash(payload: Record<string, unknown>, apiKey: string): boo
 async function handleCompleted(payload: Record<string, unknown>) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const orderNumber = String(payload.order_number ?? "");
-  if (!orderNumber) {
-    console.error("[plisio-webhook] missing order_number");
-    return;
-  }
-
-  const { data: invoice, error: selErr } = await supabaseAdmin
-    .from("plisio_invoices")
-    .select("id, account_id, credits, processed_at")
-    .eq("order_number", orderNumber)
-    .maybeSingle();
-  if (selErr) {
-    console.error("[plisio-webhook] select error", selErr);
-    return;
-  }
-  if (!invoice) {
-    console.warn("[plisio-webhook] unknown order_number", orderNumber);
-    return;
-  }
-  if (invoice.processed_at) {
-    console.log("[plisio-webhook] already processed", orderNumber);
-    return;
-  }
-
-  const sessionId = `plisio_${orderNumber}`;
-
-  // Idempotent insert by stripe_session_id unique constraint
-  const { error: insErr } = await supabaseAdmin.from("credit_recharges").insert({
-    account_id: invoice.account_id,
-    amount: invoice.credits,
-    stripe_session_id: sessionId,
-    source: "plisio",
-  });
-  if (insErr) {
-    if ((insErr as { code?: string }).code === "23505") {
-      console.log("[plisio-webhook] recharge already inserted", sessionId);
-    } else {
-      throw new Error(insErr.message);
-    }
-  } else {
-    // Increment account credits
-    const { data: acc, error: accErr } = await supabaseAdmin
-      .from("accounts")
-      .select("credits")
-      .eq("id", invoice.account_id)
-      .maybeSingle();
-    if (accErr) throw new Error(accErr.message);
-    const current = acc?.credits ?? 0;
-    const { error: updErr } = await supabaseAdmin
-      .from("accounts")
-      .update({ credits: current + invoice.credits })
-      .eq("id", invoice.account_id);
-    if (updErr) throw new Error(updErr.message);
-    console.log("[plisio-webhook] credits added", { userId: invoice.account_id, credits: invoice.credits });
-  }
-
-  await supabaseAdmin
-    .from("plisio_invoices")
-    .update({ status: "completed", processed_at: new Date().toISOString() })
-    .eq("id", invoice.id);
+  const transactionId=String(payload.txn_id ?? "");
+  if (!orderNumber || !transactionId) throw new Error("Missing transaction");
+  const {error}=await supabaseAdmin.rpc("complete_spy_plisio",{p_reference:orderNumber,p_id:transactionId});
+  if(error) throw new Error("Settlement pending");
 }
 
 export const Route = createFileRoute("/api/public/payments/plisio-webhook")({
@@ -104,7 +49,7 @@ export const Route = createFileRoute("/api/public/payments/plisio-webhook")({
 
         const status = String(payload.status ?? "");
         try {
-          if (status === "completed" || status === "mismatch") {
+          if (status === "completed") {
             await handleCompleted(payload);
           } else {
             console.log("[plisio-webhook] ignored status", status, payload.order_number);

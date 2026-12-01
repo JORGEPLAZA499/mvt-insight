@@ -5,6 +5,8 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { creditsSchema, referenceSchema } from './mollie-core';
 import { cardAvailability, startMollieCheckout } from './mollie.server';
 
+import { billingSchema } from './invoice-billing';
+
 const originSchema = z.object({ origin: z.string().url().max(256) });
 function checkedOrigin(origin: string): boolean {
   return getRequestHeader('origin') === origin;
@@ -17,10 +19,10 @@ export const getMollieAvailability = createServerFn({ method: 'POST' }).middlewa
     return { available: !!selection, environment: selection?.environment ?? null };
   });
 export const createMollieCheckout = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
-  .inputValidator(originSchema.extend({ credits: creditsSchema, requestId: z.string().uuid() }))
+  .inputValidator(originSchema.extend({ credits: creditsSchema, requestId: z.string().uuid(), billing: billingSchema }))
   .handler(async ({ context, data }) => {
     if (!checkedOrigin(data.origin)) return { error: 'card_unavailable' as const };
-    try { return await startMollieCheckout(context.userId, data.credits, data.requestId, data.origin); }
+    try { return await startMollieCheckout(context.userId, data.credits, data.requestId, data.origin, data.billing); }
     catch { return { error: 'checkout_failed' as const }; }
   });
 export const getMollieOrderStatus = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])

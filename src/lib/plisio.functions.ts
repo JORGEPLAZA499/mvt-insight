@@ -2,13 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+import { billingSchema, type InvoiceBilling } from './invoice-billing';
+
 const ANALYSIS_COST = 98;
 
 export const createPlisioInvoice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { credits: number }) =>
+  .inputValidator((input: { credits: number; billing: InvoiceBilling }) =>
     z
       .object({
+        billing: billingSchema,
         credits: z
           .number()
           .int()
@@ -29,9 +32,8 @@ export const createPlisioInvoice = createServerFn({ method: "POST" })
     const analyses = credits / ANALYSIS_COST;
     const orderNumber = crypto.randomUUID();
 
-    // Get user email for the invoice
-    const { data: userData } = await supabaseAdmin.auth.admin.getUserById(context.userId);
-    const email = userData?.user?.email;
+    const { error: reservationError } = await supabaseAdmin.rpc("reserve_spy_billing",{p_gateway:"plisio",p_reference:orderNumber,p_billing:data.billing});
+    if (reservationError) throw new Error("invoice_details_unavailable");
 
     // Origin for callbacks/success
     const origin = "https://spyware.rpjsoftware.com";
@@ -46,7 +48,7 @@ export const createPlisioInvoice = createServerFn({ method: "POST" })
       cancel_url: `${origin}/dashboard?checkout=cancel`,
       api_key: apiKey,
     });
-    if (email) params.set("email", email);
+
 
     const resp = await fetch(`https://api.plisio.net/api/v1/invoices/new?${params.toString()}`, {
       method: "GET",
@@ -72,7 +74,7 @@ export const createPlisioInvoice = createServerFn({ method: "POST" })
     });
     if (insErr) {
       console.error("[plisio] insert pending failed", insErr);
-      // No bloqueamos; el webhook puede reintentar contra order_number único.
+      throw new Error("checkout_unavailable");
     }
 
     return { invoice_url: json.data.invoice_url };

@@ -1,3 +1,4 @@
+import type { InvoiceBilling } from './invoice-billing';
 import { z } from 'zod';
 import { allowedOrigin, checkoutHref, DEV_ORIGIN, matchesPayment, opaqueReference, packFor, remotePaymentSchema, type MollieEnvironment } from './mollie-core';
 
@@ -35,7 +36,7 @@ export async function cardAvailability(userId: string, origin: string) {
   }
   return selected;
 }
-export async function startMollieCheckout(userId: string, credits: number, requestId: string, origin: string) {
+export async function startMollieCheckout(userId: string, credits: number, requestId: string, origin: string, billing: InvoiceBilling) {
   const selected = await cardAvailability(userId, origin);
   if (!selected) return { error: 'card_unavailable' as const };
   const pack = packFor(credits);
@@ -48,6 +49,8 @@ export async function startMollieCheckout(userId: string, credits: number, reque
   if (reserveError) throw new Error('order_persist_failed');
   const { data: order, error } = await db.from('mollie_orders').select('*').eq('account_id', userId).eq('environment', selected.environment).eq('request_id', requestId).single();
   if (error || !order || order.credits !== credits || order.profile_id !== profile.id) throw new Error('request_mismatch');
+  const {error: invoiceError}=await db.rpc('reserve_spy_billing',{p_gateway:'mollie',p_reference:order.reference,p_billing:billing});
+  if(invoiceError) throw new Error('invoice_details_conflict');
   if (order.status !== 'creating' && order.status !== 'open' && order.status !== 'pending') return { error: 'payment_finished' as const };
   if (order.payment_id && order.checkout_url) return { checkout_url: order.checkout_url, reference: order.reference };
   // One immutable payload per persisted record. No account IDs, email, analyses, device data or credentials.

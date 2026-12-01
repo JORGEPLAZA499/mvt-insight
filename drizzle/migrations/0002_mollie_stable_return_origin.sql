@@ -1,0 +1,1 @@
+ALTER TABLE public.mollie_orders ADD COLUMN return_origin text NOT NULL DEFAULT 'https://spyware.rpjsoftware.com';

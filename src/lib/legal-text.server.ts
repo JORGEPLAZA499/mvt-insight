@@ -21,7 +21,7 @@ const PROVIDER = {
   // croNumber: "",
 } as const;
 
-const VERSION = "2026-06-13-ie";
+const VERSION = "2026-12-01-ie-mollie";
 
 const ES_TEXT = `TÉRMINOS LEGALES Y CONDICIONES DE PAGO
 Versión ${VERSION}
@@ -57,7 +57,7 @@ Contacto legal: ${PROVIDER.email}
 
 5. CONDICIONES ECONÓMICAS Y DE PAGO
 5.1. El Servicio se presta mediante un sistema de créditos prepago. Los precios aplicables son los publicados en la página de tarifas en el momento de la compra. Los precios incluyen los impuestos indirectos cuando proceda (IVA / VAT o equivalente).
-5.2. Métodos de pago aceptados: tarjeta bancaria y otros métodos electrónicos procesados a través de pasarelas de pago seguras (incluido Stripe), así como criptomonedas a través de procesadores autorizados (incluido Plisio). El Prestador no almacena datos completos de tarjeta.
+5.2. Métodos de pago aceptados: tarjeta bancaria y otros métodos electrónicos procesados a través de pasarelas de pago seguras (Mollie para compras nuevas con tarjeta), así como criptomonedas a través de procesadores autorizados (incluido Plisio). El Prestador actúa como vendedor directo y no almacena datos completos de tarjeta.
 5.3. NO REEMBOLSO. Los créditos adquiridos NO SON REEMBOLSABLES salvo defecto técnico imputable de forma directa y exclusiva al Prestador y debidamente acreditado. En particular, no procederá reembolso por: (i) cambio de opinión del Usuario; (ii) resultados de análisis que no se ajusten a las expectativas del Usuario; (iii) uso parcial o nulo de los créditos; (iv) incumplimiento por parte del Usuario de los presentes Términos.
 5.4. RENUNCIA EXPRESA AL DERECHO DE DESISTIMIENTO. De conformidad con el artículo 16(m) de la Directiva 2011/83/UE sobre los derechos de los consumidores, traspuesta en Irlanda mediante las European Union (Consumer Information, Cancellation and Other Rights) Regulations 2013 (S.I. No. 484/2013), tratándose del suministro de contenido digital no prestado en soporte material cuya ejecución comienza con el consentimiento previo y expreso del Usuario y con el conocimiento por su parte de que pierde el derecho de desistimiento, el Usuario MANIFIESTA EXPRESAMENTE que solicita el inicio inmediato de la prestación del Servicio y RECONOCE QUE, EN CONSECUENCIA, PIERDE EL DERECHO DE DESISTIMIENTO una vez consumidos o iniciados los créditos adquiridos.
 5.5. Facturación electrónica: el Prestador podrá emitir factura electrónica que se entregará por medios telemáticos al correo asociado a la cuenta del Usuario.
@@ -117,7 +117,7 @@ Legal contact: ${PROVIDER.email}
 
 5. ECONOMIC AND PAYMENT TERMS
 5.1. The Service is delivered through a prepaid credit system. Applicable prices are those published on the pricing page at the time of purchase. Prices include indirect taxes where applicable (VAT or equivalent).
-5.2. Accepted payment methods: payment card and other electronic methods processed through secure payment gateways (including Stripe), as well as cryptocurrencies through authorised processors (including Plisio). The Provider does not store full card data.
+5.2. Accepted payment methods: payment card and other electronic methods processed through secure payment gateways (Mollie for new card purchases), as well as cryptocurrencies through authorised processors (including Plisio). The Provider acts as the direct seller and does not store full card data.
 5.3. NO REFUND. Purchased credits are NON-REFUNDABLE except in the event of a technical defect directly and exclusively attributable to the Provider and duly evidenced. In particular, no refund shall be granted for: (i) the User's change of mind; (ii) analysis results that do not meet the User's expectations; (iii) partial or null use of the credits; (iv) breach by the User of these Terms.
 5.4. EXPRESS WAIVER OF THE RIGHT OF WITHDRAWAL. Pursuant to article 16(m) of Directive 2011/83/EU on consumer rights, transposed in Ireland by the European Union (Consumer Information, Cancellation and Other Rights) Regulations 2013 (S.I. No. 484/2013), as the Service consists of the supply of digital content not delivered on a tangible medium whose performance begins with the User's prior and express consent and with their acknowledgement that the right of withdrawal is thereby lost, the User EXPRESSLY DECLARES that they request immediate commencement of the Service and ACKNOWLEDGE THAT, CONSEQUENTLY, THEY LOSE THE RIGHT OF WITHDRAWAL once the purchased credits are consumed or used.
 5.5. Electronic invoicing: the Provider may issue electronic invoices delivered by electronic means to the email associated with the User's account.

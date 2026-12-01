@@ -144,7 +144,7 @@ export function PaymentSuccessModal({
             <div className="w-full flex items-center justify-center gap-2 text-xs text-muted-foreground mb-6 py-2.5 px-4 rounded-xl border border-border/60 bg-background/40">
               <ShieldCheck className="h-3.5 w-3.5 text-[color:var(--success)]" />
               {t("purchase.successSecure", {
-                defaultValue: "Transacción segura procesada por Stripe",
+                defaultValue: "Transacción verificada de forma segura",
               })}
             </div>
 

@@ -214,8 +214,6 @@ const cardBrands: BrandItem[] = [
   { key: "visa", src: `${CARD_CDN}/visa.svg`, alt: "Visa" },
   { key: "mc", src: `${CARD_CDN}/mastercard.svg`, alt: "Mastercard" },
   { key: "amex", src: `${CARD_CDN}/amex.svg`, alt: "American Express" },
-  { key: "applepay", src: "https://cdn.simpleicons.org/applepay/000000", alt: "Apple Pay", bg: "#ffffff" },
-  { key: "gpay", src: "https://cdn.simpleicons.org/googlepay/3C4043", alt: "Google Pay", bg: "#ffffff" },
 ];
 
 const cryptoBrands: BrandItem[] = [

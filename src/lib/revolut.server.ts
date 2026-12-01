@@ -1,4 +1,4 @@
-import { type RevolutEnv, type CardMode, REVOLUT_API_VERSION, revolutApiBase, resolveCardMode } from "./revolut-core";
+import { type RevolutEnv, REVOLUT_API_VERSION, revolutApiBase } from "./revolut-core";
 
 // Read env per request (Workers bind env at request time).
 export function revolutKeys(env: RevolutEnv) {
@@ -6,21 +6,8 @@ export function revolutKeys(env: RevolutEnv) {
   return { apiKey: process.env[`${p}API_KEY`] ?? "", webhookSecret: process.env[`${p}WEBHOOK_SECRET`] ?? "" };
 }
 
-export function isRevolutLiveGateOn(): boolean {
-  return process.env.REVOLUT_LIVE_ENABLED === "true";
-}
-
-export function cardModeFor(isTestAccount: boolean): CardMode {
-  const live = revolutKeys("live");
-  const sb = revolutKeys("sandbox");
-  return resolveCardMode({
-    liveGate: process.env.REVOLUT_LIVE_ENABLED,
-    liveKey: live.apiKey, liveWebhookSecret: live.webhookSecret,
-    sandboxKey: sb.apiKey, sandboxWebhookSecret: sb.webhookSecret, isTestAccount,
-  });
-}
-
 export async function revolutRequest(env: RevolutEnv, path: string, init?: { method?: string; body?: unknown }) {
+  if (init?.method && init.method !== "GET" || init?.body) throw new Error("legacy_checkout_disabled");
   const { apiKey } = revolutKeys(env);
   if (!apiKey) throw new Error("revolut_not_configured");
   const resp = await fetch(`${revolutApiBase(env)}${path}`, {

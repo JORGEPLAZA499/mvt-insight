@@ -8,6 +8,20 @@
       "when": 1796162131019,
       "tag": "0000_revolut_merchant_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796164818745,
+      "tag": "0001_mollie_credit_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796164835280,
+      "tag": "0002_mollie_stable_return_origin",
+      "breakpoints": true
     }
   ]
 }

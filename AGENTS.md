@@ -1,9 +1,11 @@
 # Project architecture
 
-- Client-imported server-function modules load privileged server clients only inside authenticated or trusted handlers, preventing secret-bearing modules from entering browser bundles.
+- Client-imported server-function modules load privileged clients only inside authenticated or trusted handlers, keeping secrets out of browser bundles.
 # Payments
-- Card checkout provider is decided server-side by `resolveCardMode` (src/lib/revolut-core.ts); the browser never picks it, so rollout gates cannot be bypassed.
-- Revolut credits are granted only by the signed webhook after re-fetching the order with the same-environment key, through the locking SQL function `revolut_apply_completed_order`; status endpoints stay read-only.
-- Revolut sandbox credits go to `revolut_sandbox_credits` for accounts in `payment_test_accounts` only, never to `accounts.credits`.
-- Nothing identifying the user or analyses is sent to Revolut; only amount, EUR, a generic description and an opaque `spyfa_` reference.
-- DB integration tests run only with RUN_DB_TESTS=1 and use synthetic fixture UUIDs; Revolut is mocked, no real charges.
+- New card checkout uses Mollie only; authenticated server functions validate the browser Origin and select mode from the allowlist, because the browser must never choose credentials or provider.
+- Mollie API keys bind the website profile; persist and validate profileId, environment, owner, reference, amount and currency on every reconciliation to prevent cross-project or cross-environment crediting.
+- Only authenticated-provider webhook re-fetches may call the locking `mollie_apply_payment` SQL function; return/status functions are read-only to prevent forged redirects and double credits.
+- Test credits go only to `mollie_sandbox_credits` for authorized payment-test accounts, because they must never purchase forensic work.
+- Provider request payloads are explicit allowlists of payment data and opaque references; never import analysis code into payment modules, because analyses and their paths must not reach payment providers.
+- Legacy checkout RPCs and legacy provider clients reject mutations unconditionally; historical Stripe reconciliation requires a paid, pre-cutover, own-domain session and uses a locking ledger function.
+- Database integration tests require RUN_DB_TESTS=1, use isolated synthetic accounts, and mock all provider calls, because tests must not charge real money or alter real-user balances.

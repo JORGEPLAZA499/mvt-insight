@@ -37,12 +37,8 @@ export function resolveCardMode(o: {
   liveGate?: string; liveKey?: string; liveWebhookSecret?: string;
   sandboxKey?: string; sandboxWebhookSecret?: string; isTestAccount: boolean;
 }): CardMode {
-  if (o.liveGate === "true") {
-    // Producción activada: solo Revolut live, sin fallback silencioso a Stripe.
-    return o.liveKey && o.liveWebhookSecret ? "revolut_live" : "unavailable";
-  }
-  if (o.isTestAccount && o.sandboxKey && o.sandboxWebhookSecret) return "revolut_sandbox";
-  return "stripe";
+  void o;
+  return "unavailable"; // Legacy provider cannot serve any new purchase.
 }
 
 function timingSafeEqualHex(a: string, b: string): boolean {

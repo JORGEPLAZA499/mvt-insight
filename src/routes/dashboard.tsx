@@ -25,6 +25,8 @@ import { openPurchaseCard, PurchaseCard } from "@/components/purchase-card";
 import { PaymentSuccessModal } from "@/components/payment-success-modal";
 import { LegalAcceptanceModal } from "@/components/legal-acceptance-modal";
 import { getRevolutOrderStatus } from "@/lib/revolut.functions";
+import { getLegacyStripeStatus } from "@/lib/legacy-payments.functions";
+import { getMollieOrderStatus } from "@/lib/mollie.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/dashboard")({
@@ -77,31 +79,38 @@ function Dashboard() {
     return () => { alive = false; };
   }, []);
 
+  const readStripeHistory = useServerFn(getLegacyStripeStatus);
   useEffect(() => {
-    if (search.checkout === "success") {
-      setSuccessOpen(true);
-      navigate({ to: "/dashboard", search: {}, replace: true });
-    }
-  }, [search.checkout, navigate]);
+    if (search.checkout !== "success" || !search.session_id) return;
+    let alive = true;
+    const sessionId = search.session_id;
+    void readStripeHistory({ data: { sessionId } }).then(r => {
+      if (alive && r.credited) setSuccessOpen(true);
+      if (alive) navigate({ to: "/dashboard", search: {}, replace: true });
+    }).catch(() => { if (alive) navigate({ to: "/dashboard", search: {}, replace: true }); });
+    return () => { alive = false; };
+  }, [search.checkout, search.session_id, readStripeHistory, navigate]);
 
-  // Retorno de Revolut: solo lectura del estado; el abono lo hace el webhook firmado.
-  const fetchRevolutStatus = useServerFn(getRevolutOrderStatus);
-  const [revolutRef, setRevolutRef] = useState<string | null>(null);
+  // Historical provider return and Mollie return are read-only; only a reconciled record confirms success.
+  const fetchLegacyStatus = useServerFn(getRevolutOrderStatus);
+  const fetchMollieStatus = useServerFn(getMollieOrderStatus);
+  const [paymentReturn, setPaymentReturn] = useState<{ provider: string; reference: string } | null>(null);
   useEffect(() => {
-    if (search.checkout !== "revolut" || !search.ref) return;
-    setRevolutRef(search.ref);
+    if ((search.checkout !== "mollie" && search.checkout !== "revolut") || !search.ref) return;
+    setPaymentReturn({ provider: search.checkout, reference: search.ref });
     navigate({ to: "/dashboard", search: {}, replace: true });
   }, [search.checkout, search.ref, navigate]);
   useEffect(() => {
-    if (!revolutRef) return;
-    const ref = revolutRef;
+    if (!paymentReturn) return;
     let alive = true;
     let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
       if (!alive) return;
       tries++;
       try {
-        const r = await fetchRevolutStatus({ data: { reference: ref } });
+        const read = paymentReturn.provider === "mollie" ? fetchMollieStatus : fetchLegacyStatus;
+        const r = await read({ data: { reference: paymentReturn.reference } });
         if (!alive || !r.found) return;
         if (r.credited) {
           if (r.environment === "live") {
@@ -110,23 +119,20 @@ function Dashboard() {
               const { data: acc } = await supabase.from("accounts").select("credits").eq("id", user.id).maybeSingle();
               if (alive && acc) setCredits(acc.credits ?? 0);
             }
-            setSuccessOpen(true);
-          } else {
-            toast.success(t("purchase.revolutSandbox"));
-          }
+            if (alive) setSuccessOpen(true);
+          } else toast.success(t("purchase.paymentSandbox"));
           return;
         }
-        if (r.status === "cancelled" || r.status === "failed" || r.status === "error") {
-          toast.error(t("purchase.revolutFailed"));
-          return;
+        if (["canceled", "cancelled", "expired", "failed", "error"].includes(r.status)) {
+          toast.error(t("purchase.paymentFailed")); return;
         }
-      } catch { /* reintenta */ }
-      if (tries === 1) toast.message(t("purchase.revolutPending"));
-      if (tries < 20) setTimeout(tick, 3000);
+      } catch { /* bounded read retries */ }
+      if (tries === 1) toast.message(t("purchase.paymentPending"));
+      if (tries < 20) timer = setTimeout(tick, 3000);
     };
-    tick();
-    return () => { alive = false; };
-  }, [revolutRef, fetchRevolutStatus, t]);
+    void tick();
+    return () => { alive = false; if (timer) clearTimeout(timer); };
+  }, [paymentReturn, fetchMollieStatus, fetchLegacyStatus, t]);
 
   const stats = useMemo(() => {
     const total = items.length;

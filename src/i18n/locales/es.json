@@ -118,10 +118,12 @@
     "cryptoError": "No se pudo iniciar el pago con cripto",
     "checkoutSuccess": "¡Pago confirmado! Tus créditos se añadirán en unos segundos.",
     "checkoutProcessing": "Procesando tu pago...",
+    "cardUnavailable": "Pago con tarjeta temporalmente no disponible. Puedes pagar con criptomonedas mediante Plisio.",
+    "successSecure": "Transacción verificada de forma segura",
     "cardError": "No se pudo iniciar el pago con tarjeta. Inténtalo de nuevo en unos minutos.",
-    "revolutPending": "Estamos confirmando tu pago. Los créditos aparecerán en cuanto se verifique.",
-    "revolutFailed": "El pago no se completó. No se ha cobrado ningún crédito.",
-    "revolutSandbox": "Pago de prueba confirmado: créditos de prueba abonados en un saldo aparte (no utilizables)."
+    "paymentPending": "Estamos confirmando tu pago. Los créditos aparecerán en cuanto se verifique.",
+    "paymentFailed": "El pago no se completó. No se ha cobrado ningún crédito.",
+    "paymentSandbox": "Pago de prueba confirmado: créditos de prueba abonados en un saldo aparte (no utilizables)."
   },
   "analysis": {
     "tabs": {

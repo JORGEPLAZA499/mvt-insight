@@ -1,11 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { CreditCard, Bitcoin, ShieldCheck, Sparkles, X, FileText, ScanSearch, Loader2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { StripeEmbeddedCheckoutInline } from "@/components/stripe-embedded-checkout";
+import { Button } from "@/components/ui/button";
 import { createPlisioInvoice } from "@/lib/plisio.functions";
-import { createRevolutCheckout, getCardCheckoutMode } from "@/lib/revolut.functions";
+import { createMollieCheckout, getMollieAvailability } from "@/lib/mollie.functions";
 
 
 
@@ -50,31 +50,39 @@ export function PurchaseCard() {
   const { t } = useTranslation();
   const open = usePurchaseCardOpen();
   const [credits, setCredits] = useState<number>(ANALYSIS_COST);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [cardAvailable, setCardAvailable] = useState(false);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const requestId = useRef<string | null>(null);
   const [cryptoLoading, setCryptoLoading] = useState(false);
   const createPlisio = useServerFn(createPlisioInvoice);
-  const createRevolut = useServerFn(createRevolutCheckout);
-  const fetchCardMode = useServerFn(getCardCheckoutMode);
+  const createMollie = useServerFn(createMollieCheckout);
+  const fetchAvailability = useServerFn(getMollieAvailability);
   const [cardLoading, setCardLoading] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setAvailabilityLoading(true);
+    fetchAvailability({ data: { origin: window.location.origin } })
+      .then(r => { if (alive) setCardAvailable(r.available); })
+      .catch(() => { if (alive) setCardAvailable(false); })
+      .finally(() => { if (alive) setAvailabilityLoading(false); });
+    return () => { alive = false; };
+  }, [open, fetchAvailability]);
+
   async function handleCardPay() {
-    if (cardLoading) return;
+    if (cardLoading || !cardAvailable) return;
     setCardLoading(true);
+    requestId.current ??= crypto.randomUUID();
     try {
-      // El servidor decide el proveedor (Stripe actual, Revolut sandbox para
-      // cuentas de prueba, o Revolut live cuando el gate está activo).
-      const { mode } = await fetchCardMode();
-      if (mode === "stripe") {
-        setCheckoutOpen(true);
-        setCardLoading(false);
-        return;
+      const res = await createMollie({ data: { credits, requestId: requestId.current, origin: window.location.origin } });
+      if ("error" in res) {
+        if (res.error === "card_unavailable") setCardAvailable(false);
+        if (res.error === "payment_finished") requestId.current = null;
+        throw new Error("checkout_failed");
       }
-      if (mode === "unavailable") throw new Error("card_unavailable");
-      const res = await createRevolut({ data: { credits } });
-      if ("error" in res) throw new Error(res.error);
-      window.location.href = res.checkout_url;
-    } catch (e) {
-      console.error("[card] checkout error", e);
+      window.location.assign(res.checkout_url);
+    } catch {
       toast.error(t("purchase.cardError"));
       setCardLoading(false);
     }
@@ -87,17 +95,7 @@ export function PurchaseCard() {
     return () => window.removeEventListener(PURCHASE_EVENT, handler);
   }, []);
 
-  useEffect(() => {
-    if (!open) setCheckoutOpen(false);
-  }, [open]);
-
   if (!open) return null;
-
-  const returnUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`
-      : "/dashboard";
-
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
@@ -131,13 +129,13 @@ export function PurchaseCard() {
             }}
           />
 
-          <button
+          <Button
             onClick={() => setPurchaseOpen(false)}
             aria-label={t("purchase.close")}
             className="absolute top-3 right-3 h-8 w-8 grid place-items-center rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground transition z-10"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
 
           <div className="relative grid md:grid-cols-[1fr_auto] gap-8 items-center">
             <div>
@@ -164,7 +162,8 @@ export function PurchaseCard() {
                 </label>
                 <select
                   value={credits}
-                  onChange={(e) => setCredits(Number(e.target.value))}
+                  onChange={(e) => { setCredits(Number(e.target.value)); requestId.current = null; }}
+                  disabled={cardLoading}
                   className="w-full max-w-sm rounded-xl border border-primary/30 bg-background/70 px-4 py-2.5 text-sm font-medium text-foreground hover:border-primary/60 focus:border-primary focus:outline-none cursor-pointer transition"
                 >
                   {CREDIT_OPTIONS.map((c) => (
@@ -193,9 +192,9 @@ export function PurchaseCard() {
             </div>
 
             <div className="md:w-[260px] w-full flex flex-col gap-3">
-              <button
+              <Button
                 onClick={handleCardPay}
-                disabled={cardLoading}
+                disabled={cardLoading || availabilityLoading || !cardAvailable}
                 className="disabled:opacity-60 group relative w-full overflow-hidden rounded-xl px-4 py-3.5 font-semibold text-primary-foreground shadow-glow transition hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
                 style={{ background: "var(--gradient-primary)" }}
               >
@@ -211,9 +210,9 @@ export function PurchaseCard() {
                       "linear-gradient(90deg, transparent, color-mix(in oklab, white 35%, transparent), transparent)",
                   }}
                 />
-              </button>
+              </Button>
 
-              <button
+              <Button
                 onClick={async () => {
                   if (cryptoLoading) return;
                   setCryptoLoading(true);
@@ -246,8 +245,10 @@ export function PurchaseCard() {
                     </>
                   )}
                 </span>
-              </button>
+              </Button>
 
+
+              {!availabilityLoading && !cardAvailable && <p role="status" className="text-sm text-muted-foreground">{t("purchase.cardUnavailable")}</p>}
 
               <div className="mt-3 space-y-3">
                 <PayGroup title={t("purchase.cardPayments")} items={cardBrands} />
@@ -259,31 +260,7 @@ export function PurchaseCard() {
         </div>
       </div>
 
-      {checkoutOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
-          onClick={() => setCheckoutOpen(false)}
-        >
-          <div
-            className="relative bg-card rounded-2xl border border-border shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setCheckoutOpen(false)}
-              aria-label={t("purchase.close")}
-              className="absolute top-3 right-3 h-8 w-8 grid place-items-center rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground transition z-10 bg-card"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <div className="p-4 pt-12">
-              <StripeEmbeddedCheckoutInline
-                priceId={`credits_${credits}`}
-                returnUrl={returnUrl}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+
     </div>
   );
 }
@@ -311,8 +288,6 @@ const cardBrands: BrandItem[] = [
   { key: "visa", src: `${CARD_CDN}/visa.svg`, alt: "Visa" },
   { key: "mc", src: `${CARD_CDN}/mastercard.svg`, alt: "Mastercard" },
   { key: "amex", src: `${CARD_CDN}/amex.svg`, alt: "American Express" },
-  { key: "applepay", src: "https://cdn.simpleicons.org/applepay/000000", alt: "Apple Pay", bg: "#ffffff" },
-  { key: "gpay", src: "https://cdn.simpleicons.org/googlepay/3C4043", alt: "Google Pay", bg: "#ffffff" },
 ];
 
 const cryptoBrands: BrandItem[] = [

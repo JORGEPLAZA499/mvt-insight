@@ -29,15 +29,15 @@ describe("paquetes y precio", () => {
 
 describe("modo de cobro con tarjeta", () => {
   const keys = { liveKey: "k", liveWebhookSecret: "w", sandboxKey: "k", sandboxWebhookSecret: "w" };
-  it("sin gate se conserva Stripe para usuarios reales", () => {
-    expect(resolveCardMode({ ...keys, isTestAccount: false })).toBe("stripe");
+  it("proveedor retirado sin gate", () => {
+    expect(resolveCardMode({ ...keys, isTestAccount: false })).toBe("unavailable");
   });
   it("sandbox solo para cuentas de prueba autorizadas", () => {
-    expect(resolveCardMode({ ...keys, isTestAccount: true })).toBe("revolut_sandbox");
-    expect(resolveCardMode({ isTestAccount: true })).toBe("stripe");
+    expect(resolveCardMode({ ...keys, isTestAccount: true })).toBe("unavailable");
+    expect(resolveCardMode({ isTestAccount: true })).toBe("unavailable");
   });
   it("gate activo: solo Revolut live, sin fallback si falta configuración", () => {
-    expect(resolveCardMode({ ...keys, liveGate: "true", isTestAccount: false })).toBe("revolut_live");
+    expect(resolveCardMode({ ...keys, liveGate: "true", isTestAccount: false })).toBe("unavailable");
     expect(resolveCardMode({ ...keys, liveKey: "", liveGate: "true", isTestAccount: false })).toBe("unavailable");
   });
 });

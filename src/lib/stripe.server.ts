@@ -23,6 +23,7 @@ export function createStripeClient(env: StripeEnv): Stripe {
   return new Stripe(connectionApiKey, {
     apiVersion: '2026-03-25.dahlia',
     httpClient: Stripe.createFetchHttpClient(((input: any, init?: RequestInit) => {
+      if (init?.method && init.method.toUpperCase() !== 'GET') throw new Error('legacy_checkout_disabled');
       const gatewayUrl = input.toString().replace('https://api.stripe.com', GATEWAY_STRIPE_BASE);
       return fetch(gatewayUrl, {
         ...init,

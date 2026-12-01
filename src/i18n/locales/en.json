@@ -118,10 +118,12 @@
     "cryptoError": "Could not start crypto payment",
     "checkoutSuccess": "Payment confirmed! Your credits will be added in a few seconds.",
     "checkoutProcessing": "Processing your payment...",
+    "cardUnavailable": "Card payment is temporarily unavailable. You can pay with cryptocurrency through Plisio.",
+    "successSecure": "Securely verified transaction",
     "cardError": "Card payment could not be started. Please try again in a few minutes.",
-    "revolutPending": "We are confirming your payment. Credits will appear once it is verified.",
-    "revolutFailed": "The payment was not completed. No credits were charged.",
-    "revolutSandbox": "Test payment confirmed: test credits added to a separate, non-usable balance."
+    "paymentPending": "We are confirming your payment. Credits will appear once it is verified.",
+    "paymentFailed": "The payment was not completed. No credits were charged.",
+    "paymentSandbox": "Test payment confirmed: test credits added to a separate, non-usable balance."
   },
   "analysis": {
     "tabs": {

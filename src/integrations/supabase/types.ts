@@ -191,6 +191,40 @@ export type Database = {
         }
         Relationships: []
       }
+      legacy_stripe_orders: {
+        Row: {
+          account_id: string
+          amount_minor: number
+          credits: number
+          currency: string
+          environment: string
+          reconciled_at: string | null
+          session_created: number
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount_minor: number
+          credits: number
+          currency: string
+          environment: string
+          reconciled_at?: string | null
+          session_created: number
+          session_id: string
+        }
+        Update: {
+          account_id?: string
+          amount_minor?: number
+          credits?: number
+          currency?: string
+          environment?: string
+          reconciled_at?: string | null
+          session_created?: number
+          session_id?: string
+        }
+        Relationships: []
+      }
       legal_acceptances: {
         Row: {
           acceptance_method: string
@@ -234,6 +268,113 @@ export type Database = {
           user_agent?: string | null
           user_code?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      mollie_credit_ledger: {
+        Row: {
+          account_id: string
+          created_at: string
+          credits: number
+          environment: string
+          id: string
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          created_at?: string
+          credits: number
+          environment: string
+          id?: string
+          order_id: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          credits?: number
+          environment?: string
+          id?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mollie_credit_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "mollie_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mollie_orders: {
+        Row: {
+          account_id: string
+          amount_minor: number
+          checkout_url: string | null
+          created_at: string
+          credited_at: string | null
+          credits: number
+          currency: string
+          environment: string
+          id: string
+          payment_id: string | null
+          profile_id: string
+          reference: string
+          request_id: string
+          return_origin: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          amount_minor: number
+          checkout_url?: string | null
+          created_at?: string
+          credited_at?: string | null
+          credits: number
+          currency?: string
+          environment: string
+          id?: string
+          payment_id?: string | null
+          profile_id: string
+          reference: string
+          request_id: string
+          return_origin?: string
+          status?: string
+        }
+        Update: {
+          account_id?: string
+          amount_minor?: number
+          checkout_url?: string | null
+          created_at?: string
+          credited_at?: string | null
+          credits?: number
+          currency?: string
+          environment?: string
+          id?: string
+          payment_id?: string | null
+          profile_id?: string
+          reference?: string
+          request_id?: string
+          return_origin?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      mollie_sandbox_credits: {
+        Row: {
+          account_id: string
+          credits: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          credits?: number
+        }
+        Update: {
+          account_id?: string
+          credits?: number
         }
         Relationships: []
       }
@@ -402,6 +543,20 @@ export type Database = {
         }[]
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      legacy_stripe_apply: { Args: { _session_id: string }; Returns: string }
+      mollie_apply_payment: {
+        Args: {
+          _amount_minor: number
+          _currency: string
+          _environment: string
+          _order_id: string
+          _payment_id: string
+          _profile_id: string
+          _reference: string
+          _status: string
+        }
+        Returns: string
+      }
       record_legal_acceptance: {
         Args: {
           p_document_hash: string

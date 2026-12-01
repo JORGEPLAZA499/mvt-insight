@@ -23,6 +23,7 @@ export type Database = {
           legal_accepted_version: string | null
           user_code: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits?: number
@@ -48,16 +49,17 @@ export type Database = {
           file_name: string
           file_size: number
           id: string
-          result: Json
+          result: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device: string
           file_name: string
           file_size?: number
           id?: string
-          result: Json
+          result: NonNullable<Json>
           user_id: string
         }
         Update: {
@@ -66,7 +68,7 @@ export type Database = {
           file_name?: string
           file_size?: number
           id?: string
-          result?: Json
+          result?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -81,6 +83,7 @@ export type Database = {
           stripe_session_id: string | null
           token_id: string | null
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -111,6 +114,7 @@ export type Database = {
           redeemed_at: string | null
           redeemed_by: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -139,6 +143,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -164,6 +169,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           label?: string
@@ -197,6 +203,7 @@ export type Database = {
           user_code: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acceptance_method?: string
           accepted_at?: string
@@ -239,6 +246,7 @@ export type Database = {
           processed_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           amount_eur: number

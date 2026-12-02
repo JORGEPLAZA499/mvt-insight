@@ -133,7 +133,7 @@ describe.skipIf(!RUN)('Mollie real database integration / simulated provider', (
     expect(payload['metadata']).toEqual({reference:o.reference});
     expect(raw.includes(a)).toBe(false);expect(raw.includes('/analysis')).toBe(false);expect(raw.includes('password')).toBe(false);
     expect(payload['redirectUrl']).toBe(`${origin}/dashboard?checkout=mollie&ref=${o.reference}`);
-    expect(await startMollieCheckout(a,196,requestId,origin).catch(()=>null)).toBeNull();
+    expect(await startMollieCheckout(a,196,requestId,origin,{email:'test@example.invalid',name:'Test',address:'Test',city:'Dublin',postal:'',country:'IE',customerType:'individual',taxId:''}).catch(()=>null)).toBeNull();
   },60000);
   it('six concurrent webhooks and replays credit exactly 98 once; real balance unchanged',async()=>{
     const o=await makeOrder(); const before=await testBalance(); const real=await realBalance();

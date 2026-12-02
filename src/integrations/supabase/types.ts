@@ -524,11 +524,219 @@ export type Database = {
         }
         Relationships: []
       }
+      rpj_invoice_documents: {
+        Row: {
+          created_at: string
+          download_token: string
+          job_id: string
+          pdf_base64: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          download_token?: string
+          job_id: string
+          pdf_base64: string
+        }
+        Update: {
+          created_at?: string
+          download_token?: string
+          job_id?: string
+          pdf_base64?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rpj_invoice_documents_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "rpj_invoice_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rpj_invoice_jobs: {
+        Row: {
+          amount_minor: number
+          billing: NonNullable<Json>
+          category: string
+          currency: string
+          delivery_started: string | null
+          description: string
+          id: string
+          invoice_no: string | null
+          issued_at: string | null
+          issuer_vat: string | null
+          last_error: string | null
+          locked_until: string | null
+          next_attempt: string
+          paid_at: string
+          provider_message: string | null
+          sale_key: string
+          sent_at: string | null
+          series: string
+          tax_country: string | null
+          tax_note: string | null
+          vat_rate: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          billing: NonNullable<Json>
+          category: string
+          currency: string
+          delivery_started?: string | null
+          description: string
+          id?: string
+          invoice_no?: string | null
+          issued_at?: string | null
+          issuer_vat?: string | null
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt?: string
+          paid_at: string
+          provider_message?: string | null
+          sale_key: string
+          sent_at?: string | null
+          series: string
+          tax_country?: string | null
+          tax_note?: string | null
+          vat_rate?: number | null
+        }
+        Update: {
+          amount_minor?: number
+          billing?: NonNullable<Json>
+          category?: string
+          currency?: string
+          delivery_started?: string | null
+          description?: string
+          id?: string
+          invoice_no?: string | null
+          issued_at?: string | null
+          issuer_vat?: string | null
+          last_error?: string | null
+          locked_until?: string | null
+          next_attempt?: string
+          paid_at?: string
+          provider_message?: string | null
+          sale_key?: string
+          sent_at?: string | null
+          series?: string
+          tax_country?: string | null
+          tax_note?: string | null
+          vat_rate?: number | null
+        }
+        Relationships: []
+      }
+      rpj_invoice_tax_rules: {
+        Row: {
+          category: string
+          country: string
+          customer_type: string
+          ends_before: string | null
+          issuer_vat: string
+          note: string
+          rate: number
+          starts_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          country: string
+          customer_type: string
+          ends_before?: string | null
+          issuer_vat: string
+          note: string
+          rate: number
+          starts_on: string
+        }
+        Update: {
+          category?: string
+          country?: string
+          customer_type?: string
+          ends_before?: string | null
+          issuer_vat?: string
+          note?: string
+          rate?: number
+          starts_on?: string
+        }
+        Relationships: []
+      }
+      rpj_invoice_worker: {
+        Row: {
+          dispatch_key: string
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          dispatch_key?: string
+          singleton?: boolean
+        }
+        Update: {
+          dispatch_key?: string
+          singleton?: boolean
+        }
+        Relationships: []
+      }
+      spy_billing_details: {
+        Row: {
+          details: NonNullable<Json>
+          gateway: string
+          sale_reference: string
+        }
+        ComputedFields: never
+        Insert: {
+          details: NonNullable<Json>
+          gateway: string
+          sale_reference: string
+        }
+        Update: {
+          details?: NonNullable<Json>
+          gateway?: string
+          sale_reference?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      claim_rpj_invoice: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_minor: number
+          billing: NonNullable<Json>
+          category: string
+          currency: string
+          delivery_started: string | null
+          description: string
+          id: string
+          invoice_no: string | null
+          issued_at: string | null
+          issuer_vat: string | null
+          last_error: string | null
+          locked_until: string | null
+          next_attempt: string
+          paid_at: string
+          provider_message: string | null
+          sale_key: string
+          sent_at: string | null
+          series: string
+          tax_country: string | null
+          tax_note: string | null
+          vat_rate: number | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "rpj_invoice_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      complete_spy_plisio: {
+        Args: { p_id: string; p_reference: string }
+        Returns: undefined
+      }
       consume_credit_and_insert_analysis: {
         Args: {
           p_device: string
@@ -569,6 +777,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      reserve_spy_billing: {
+        Args: { p_billing: Json; p_gateway: string; p_reference: string }
+        Returns: undefined
       }
       revolut_apply_completed_order: {
         Args: { _amount_minor: number; _currency: string; _order_id: string }

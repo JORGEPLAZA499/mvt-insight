@@ -89,9 +89,11 @@ Deno.serve(async req=>{
       const {error:save}=await db.from("rpj_invoice_jobs").update({sent_at:new Date().toISOString(),provider_message:mail,last_error:null,locked_until:null}).eq("id",j.id);
       if(save) throw new Error("record");
     }catch(e){
+      console.error("[invoice] delivery failed", e instanceof Error ? e.message.slice(0,160) : "unknown");
       const code=e instanceof Error && /^mail_\d{3}$/.test(e.message)?e.message:"dispatch_failed";
       await db.from("rpj_invoice_jobs").update({last_error:code,locked_until:null,next_attempt:new Date(Date.now()+900000).toISOString()}).eq("id",j.id).is("sent_at",null);
     }
   }
+  await db.rpc("rpj_invoice_retry_sync");
   return new Response(null,{status:204});
 });

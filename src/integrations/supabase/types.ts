@@ -786,6 +786,10 @@ export type Database = {
         Args: { _amount_minor: number; _currency: string; _order_id: string }
         Returns: string
       }
+      rpj_invoice_retry_sync: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

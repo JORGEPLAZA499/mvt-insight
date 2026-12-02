@@ -29,6 +29,13 @@
       "when": 1796169800052,
       "tag": "0003_purchase_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796170170814,
+      "tag": "0004_invoice_dispatch_on_payment",
+      "breakpoints": true
     }
   ]
 }

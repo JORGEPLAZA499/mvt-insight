@@ -6,7 +6,7 @@ import { sendLovableEmail } from "npm:@lovable.dev/email-js@0.1.0";
 pdfMake.addVirtualFileSystem(fonts);
 const url = Deno.env.get("SUPABASE_URL")!;
 const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {auth:{persistSession:false}});
-const sender = "noreply@notify.rpjsoftware.com";
+const sender = "noreply@notify.spyware.rpjsoftware.com";
 const senderDomain = sender.split("@")[1];
 const emailGateway = "lovable" as string;
 const brand = "RPJ Software";

@@ -529,9 +529,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      reserve_spy_billing: { Args: { p_gateway:string; p_reference:string; p_billing:Json }; Returns: undefined }
-      complete_spy_plisio: { Args: { p_reference:string; p_id:string }; Returns: undefined }
-
       consume_credit_and_insert_analysis: {
         Args: {
           p_device: string

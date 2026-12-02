@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { cardAvailability, handleMollieWebhook, startMollieCheckout } from '@/lib/mollie.server';
 import { opaqueReference, type RemotePayment } from '@/lib/mollie-core';
+import { createPurchaseTaxQuote } from '@/lib/purchase-tax.server';
 const RUN = process.env['RUN_DB_TESTS'] === '1';
 const realFetch = globalThis.fetch;
 const remotes = new Map<string, RemotePayment>();
@@ -11,6 +12,7 @@ const idempotencies = new Map<string,string>();
 const bodies = new Map<string,string>();
 const testProfile = 'pfl_spywarefixture';
 const origin = 'http://localhost:8080';
+const billing = {email:'test@example.invalid',name:'Test',address:'Test',city:'Dublin',postal:'',country:'IE',customerType:'individual' as const,taxId:''};
 const call = (id: string, ref?: string) => handleMollieWebhook(new Request(`https://example.test/api/public/payments/mollie-webhook${ref ? `?ref=${ref}` : ''}`, { method: 'POST', headers: { 'Content-Type':'application/x-www-form-urlencoded' }, body: new URLSearchParams({ id }) }));
 
 describe.skipIf(!RUN)('Mollie real database integration / simulated provider', () => {
@@ -100,6 +102,7 @@ describe.skipIf(!RUN)('Mollie real database integration / simulated provider', (
     // Remove only the synthetic fixtures created by this run, never real sales/accounts.
     await db.from('mollie_credit_ledger').delete().in('account_id',users);
     await db.from('mollie_orders').delete().in('account_id',users);
+    await db.from('purchase_tax_quotes').delete().in('account_id',users);
     await db.from('mollie_sandbox_credits').delete().in('account_id',users);
     await db.from('credit_recharges').delete().in('account_id',users);
     await db.from('legacy_stripe_orders').delete().in('account_id',users);
@@ -120,12 +123,16 @@ describe.skipIf(!RUN)('Mollie real database integration / simulated provider', (
   });
   it('concurrent creation/retries reuse one record, opaque payload and idempotency key',async()=>{
     const requestId=crypto.randomUUID();
-    const results=await Promise.all(Array.from({length:4},()=>startMollieCheckout(a,98,requestId,origin,{email:'test@example.invalid',name:'Test',address:'Test',city:'Dublin',postal:'',country:'IE',customerType:'individual',taxId:''})));
+    const quote=await createPurchaseTaxQuote(a,'mollie','test',98,billing);
+    expect(quote.decision).toMatchObject({status:'decided',environment:'test',jurisdiction:'IE',rateBps:2300,netMinor:7967,taxMinor:1833,totalMinor:9800});
+    const results=await Promise.all(Array.from({length:4},()=>startMollieCheckout(a,98,requestId,origin,billing,quote.id)));
     const refs=results.map(r=>'reference' in r ? r.reference : null);
     expect(new Set(refs).size).toBe(1);expect(refs[0]).toMatch(/^spyfa_[a-f0-9]{32}$/);
     const {data:orders}=await db.from('mollie_orders').select('*').eq('account_id',a).eq('request_id',requestId);
     expect(orders).toHaveLength(1);
     const o=orders?.[0]; if(!o) throw new Error('missing_order');
+    expect(o.tax_quote_id).toBe(quote.id);
+    expect(o.tax_decision).toMatchObject({status:'decided',netMinor:7967,taxMinor:1833,totalMinor:9800,treatment:'domestic_standard'});
     const raw=bodies.get(`spyware-payment-${o.id}`); if(!raw) throw new Error('missing_payload');
     const payload=JSON.parse(raw) as Record<string,unknown>;
     expect(Object.keys(payload).sort()).toEqual(['amount','description','metadata','method','redirectUrl','webhookUrl']);
@@ -133,8 +140,13 @@ describe.skipIf(!RUN)('Mollie real database integration / simulated provider', (
     expect(payload['metadata']).toEqual({reference:o.reference});
     expect(raw.includes(a)).toBe(false);expect(raw.includes('/analysis')).toBe(false);expect(raw.includes('password')).toBe(false);
     expect(payload['redirectUrl']).toBe(`${origin}/dashboard?checkout=mollie&ref=${o.reference}`);
-    expect(await startMollieCheckout(a,196,requestId,origin,{email:'test@example.invalid',name:'Test',address:'Test',city:'Dublin',postal:'',country:'IE',customerType:'individual',taxId:''}).catch(()=>null)).toBeNull();
+    const otherQuote=await createPurchaseTaxQuote(a,'mollie','test',196,billing);
+    expect(await startMollieCheckout(a,196,requestId,origin,billing,otherQuote.id).catch(()=>null)).toBeNull();
   },60000);
+  it('an unconfigured country stays in review and never changes the final charge',async()=>{
+    const quote=await createPurchaseTaxQuote(a,'mollie','test',98,{...billing,country:'BR'});
+    expect(quote.decision).toMatchObject({status:'review_required',reason:'no_configured_rule',netMinor:null,taxMinor:null,totalMinor:9800,treatment:'review_required'});
+  });
   it('six concurrent webhooks and replays credit exactly 98 once; real balance unchanged',async()=>{
     const o=await makeOrder(); const before=await testBalance(); const real=await realBalance();
     expect((await Promise.all(Array.from({length:6},()=>call(o.payment_id ?? '',o.reference)))).every(r=>r.status===200)).toBe(true);

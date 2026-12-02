@@ -3,6 +3,7 @@ import pdfMake from "npm:pdfmake@0.2.20/build/pdfmake.js";
 import fonts from "npm:pdfmake@0.2.20/build/vfs_fonts.js";
 import { sendLovableEmail } from "npm:@lovable.dev/email-js@0.1.0";
 import { attemptDelivery, type Attempt } from "./send-policy.ts";
+import { invoiceTaxView } from "./invoice-tax-view.ts";
 
 pdfMake.addVirtualFileSystem(fonts);
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -14,29 +15,32 @@ const brand = "RPJ Software";
 function money(cents:number, currency:string) {
   return new Intl.NumberFormat("en-IE",{style:"currency",currency}).format(cents/100);
 }
+function escapeHtml(value:unknown) {
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+}
 async function documentFor(j:any) {
   const select=()=>db.from("rpj_invoice_documents").select("pdf_base64,download_token").eq("job_id",j.id).maybeSingle();
   let {data:doc,error}=await select();
   if(error) throw new Error("storage");
   if(doc) return doc;
-  const net=Math.round(j.amount_minor*100/(100+Number(j.vat_rate)));
+  const tax=invoiceTaxView(j);
   const b=j.billing;
   const day=(date:string)=>date.slice(0,10);
   const definition={info:{title:"Invoice "+j.invoice_no},defaultStyle:{fontSize:11},content:[
     {text:"INVOICE / FACTURA",fontSize:22,bold:true,margin:[0,0,0,14]},
     {text:"RPJ SOFTWARE INNOVATION LIMITED",bold:true},
     "56 Fitzwilliam Square, N-Suite B02, Dublin 2, D02 X224, Ireland",
-    "CRO 705961    VAT "+j.issuer_vat,
+    "CRO 705961    VAT "+tax.issuerVat,
     {text:j.invoice_no,bold:true,margin:[0,18,0,4]},
     "Invoice date: "+day(j.issued_at)+"    Paid: "+day(j.paid_at),
     {text:"Bill to",bold:true,margin:[0,18,0,4]},b.name,b.address,[b.postal,b.city,b.country].filter(Boolean).join(" "),
     ...(b.taxId?["Tax ID: "+b.taxId]:[]),b.email,
-    {margin:[0,18,0,12],table:{widths:["*","auto"],body:[
-      [{text:"Product or service",bold:true},{text:"Net amount",bold:true}],
-      [j.description,money(net,j.currency)],
-      ["VAT ("+Number(j.vat_rate)+"%)",money(j.amount_minor-net,j.currency)],
-      [{text:"Total paid",bold:true},{text:money(j.amount_minor,j.currency),bold:true}]
-    ]}}, j.tax_note || "", {text:brand,margin:[0,18,0,0]}]};
+    {margin:[0,18,0,12],table:{widths:["*","auto","auto","auto"],body:[
+      [{text:"Product or service",bold:true},{text:"Net amount",bold:true},{text:"Tax",bold:true},{text:"Total",bold:true}],
+      [{text:[tax.description,{text:"\n"+(tax.jurisdiction||"—")+" · "+tax.treatment+" · "+(tax.rateBps/100)+"%",fontSize:9,color:"#555555"}]},
+        money(tax.netMinor,j.currency),money(tax.taxMinor,j.currency),money(tax.totalMinor,j.currency)],
+      [{text:"Total paid",bold:true},"","",{text:money(tax.totalMinor,j.currency),bold:true}]
+    ]}}, tax.note || "", {text:brand,margin:[0,18,0,0]}]};
   const pdf_base64=await new Promise<string>((resolve,reject)=>{
     try { pdfMake.createPdf(definition).getBase64(resolve); } catch(e) { reject(e); }
   });
@@ -48,9 +52,12 @@ async function documentFor(j:any) {
 }
 async function deliver(j:any):Promise<Attempt> {
   const doc=await documentFor(j);
+  const tax=invoiceTaxView(j);
   const subject=brand+" | Invoice "+j.invoice_no;
   const link=url+"/functions/v1/rpj-invoice-delivery?document="+doc.download_token;
-  const text="Invoice "+j.invoice_no+" · "+j.description+" · "+money(j.amount_minor,j.currency)+"\n"+link;
+  const breakdown="Net / Base: "+money(tax.netMinor,j.currency)+" · Tax / IVA ("+(tax.rateBps/100)+"%): "+money(tax.taxMinor,j.currency)+" · Total: "+money(tax.totalMinor,j.currency);
+  const text="Invoice "+j.invoice_no+" · "+tax.description+"\n"+breakdown+"\n"+(tax.jurisdiction||"—")+" · "+tax.treatment+"\n"+tax.note+"\n"+link;
+  const html='<p>Invoice '+escapeHtml(j.invoice_no)+'</p><p>'+escapeHtml(tax.description)+'</p><p>'+escapeHtml(breakdown)+'</p><p>'+escapeHtml((tax.jurisdiction||"—")+" · "+tax.treatment)+'</p><p>'+escapeHtml(tax.note)+'</p><p><a href="'+escapeHtml(link)+'">Download PDF / Descargar PDF</a></p>';
   const rotate=async(expected:number,reason:string)=>{
     const {data,error}=await db.rpc("rpj_invoice_rotate_send_key",{p_job:j.id,p_expected:expected,p_reason:reason});
     const row=data?.[0];
@@ -72,7 +79,7 @@ async function deliver(j:any):Promise<Attempt> {
       return await response.json();
     }
     return await sendLovableEmail({to:j.billing.email,from:brand+" <"+sender+">",sender_domain:senderDomain,subject,text,
-      html:'<p>Invoice '+j.invoice_no+'</p><p><a href="'+link+'">Download PDF / Descargar PDF</a></p>',
+      html,
       purpose:"transactional",label:"sales-invoice",idempotency_key:key},
       {apiKey:Deno.env.get("LOVABLE_API_KEY")!,sendUrl:Deno.env.get("LOVABLE_SEND_URL")});
   };

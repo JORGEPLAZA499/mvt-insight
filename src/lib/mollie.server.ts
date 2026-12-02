@@ -1,6 +1,7 @@
 import type { InvoiceBilling } from './invoice-billing';
 import { z } from 'zod';
 import { allowedOrigin, checkoutHref, DEV_ORIGIN, matchesPayment, opaqueReference, packFor, remotePaymentSchema, type MollieEnvironment } from './mollie-core';
+import { purchaseTaxQuoteForCheckout } from './purchase-tax.server';
 
 export function mollieKey(environment: MollieEnvironment): string | null {
   const key = process.env[environment === 'test' ? 'MOLLIE_SPYWARE_TEST_API_KEY' : 'MOLLIE_SPYWARE_LIVE_API_KEY'];
@@ -36,19 +37,22 @@ export async function cardAvailability(userId: string, origin: string) {
   }
   return selected;
 }
-export async function startMollieCheckout(userId: string, credits: number, requestId: string, origin: string, billing: InvoiceBilling) {
+export async function startMollieCheckout(userId: string, credits: number, requestId: string, origin: string, billing: InvoiceBilling, quoteId: string) {
   const selected = await cardAvailability(userId, origin);
   if (!selected) return { error: 'card_unavailable' as const };
   const pack = packFor(credits);
+  const quote = await purchaseTaxQuoteForCheckout(userId, quoteId, 'mollie', selected.environment, credits, billing);
   const profile = z.object({ id: z.string().regex(/^pfl_[a-zA-Z0-9]+$/) }).parse(await mollieRequest(selected.environment, 'profiles/me'));
   const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
   const { error: reserveError } = await db.from('mollie_orders').upsert({
     account_id: userId, request_id: requestId, reference: opaqueReference(), environment: selected.environment, profile_id: profile.id,
     credits: pack.credits, amount_minor: pack.amountMinor, currency: 'EUR', return_origin: selected.origin,
+    tax_quote_id: quote.id, tax_decision: quote.decision,
   }, { onConflict: 'account_id,environment,request_id', ignoreDuplicates: true });
   if (reserveError) throw new Error('order_persist_failed');
   const { data: order, error } = await db.from('mollie_orders').select('*').eq('account_id', userId).eq('environment', selected.environment).eq('request_id', requestId).single();
-  if (error || !order || order.credits !== credits || order.profile_id !== profile.id) throw new Error('request_mismatch');
+  if (error || !order || order.credits !== credits || order.profile_id !== profile.id
+    || order.tax_quote_id !== quote.id || order.amount_minor !== quote.decision.totalMinor) throw new Error('request_mismatch');
   const {error: invoiceError}=await db.rpc('reserve_spy_billing',{p_gateway:'mollie',p_reference:order.reference,p_billing:billing});
   if(invoiceError) throw new Error('invoice_details_conflict');
   if (order.status !== 'creating' && order.status !== 'open' && order.status !== 'pending') return { error: 'payment_finished' as const };

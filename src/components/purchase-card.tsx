@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { billingSchema, type InvoiceBilling } from "@/lib/invoice-billing";
 import { createPlisioInvoice } from "@/lib/plisio.functions";
 import { createMollieCheckout, getMollieAvailability } from "@/lib/mollie.functions";
+import { getPurchaseTaxQuote } from "@/lib/purchase-tax.functions";
+import type { PurchaseTaxDecision } from "@/lib/purchase-tax";
 
 
 
@@ -60,7 +62,11 @@ export function PurchaseCard() {
   const createPlisio = useServerFn(createPlisioInvoice);
   const createMollie = useServerFn(createMollieCheckout);
   const fetchAvailability = useServerFn(getMollieAvailability);
+  const fetchTaxQuote = useServerFn(getPurchaseTaxQuote);
   const [cardLoading, setCardLoading] = useState(false);
+  const [cardQuote, setCardQuote] = useState<{ id: string; decision: PurchaseTaxDecision } | null>(null);
+  const [plisioQuote, setPlisioQuote] = useState<{ id: string; decision: PurchaseTaxDecision } | null>(null);
+  const [taxLoading, setTaxLoading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -73,12 +79,36 @@ export function PurchaseCard() {
     return () => { alive = false; };
   }, [open, fetchAvailability]);
 
+  useEffect(() => {
+    if (!open || !/^[A-Z]{2}$/.test(billing.country)) {
+      setCardQuote(null);
+      setPlisioQuote(null);
+      setTaxLoading(false);
+      return;
+    }
+    let alive = true;
+    setTaxLoading(true);
+    setCardQuote(null);
+    setPlisioQuote(null);
+    const origin = window.location.origin;
+    const input = { credits, country: billing.country, customerType: billing.customerType, origin };
+    Promise.all([
+      fetchTaxQuote({ data: { ...input, gateway: "mollie" } }),
+      fetchTaxQuote({ data: { ...input, gateway: "plisio" } }),
+    ]).then(([card, crypto]) => {
+      if (!alive) return;
+      if (typeof card.quoteId === "string" && card.decision) setCardQuote({ id: card.quoteId, decision: card.decision });
+      if (typeof crypto.quoteId === "string" && crypto.decision) setPlisioQuote({ id: crypto.quoteId, decision: crypto.decision });
+    }).finally(() => { if (alive) setTaxLoading(false); });
+    return () => { alive = false; };
+  }, [open, credits, billing.country, billing.customerType, fetchTaxQuote]);
+
   async function handleCardPay() {
-    if (cardLoading || !cardAvailable || !billingValid) return;
+    if (cardLoading || !cardAvailable || !billingValid || !cardQuote) return;
     setCardLoading(true);
     requestId.current ??= crypto.randomUUID();
     try {
-      const res = await createMollie({ data: { credits, billing, requestId: requestId.current, origin: window.location.origin } });
+      const res = await createMollie({ data: { credits, billing, requestId: requestId.current, origin: window.location.origin, quoteId: cardQuote.id } });
       if ("error" in res) {
         if (res.error === "card_unavailable") setCardAvailable(false);
         if (res.error === "payment_finished") requestId.current = null;
@@ -207,10 +237,17 @@ export function PurchaseCard() {
               </p>
             </div>
 
-            <div className="md:w-[260px] w-full flex flex-col gap-3">
+            <div className="md:w-[290px] w-full flex flex-col gap-3">
+              <div className="rounded-xl border border-primary/20 bg-background/60 p-3 space-y-3" aria-live="polite">
+                <p className="text-xs font-semibold">{t("purchase.tax.title")}</p>
+                {taxLoading && <p className="text-xs text-muted-foreground">{t("purchase.tax.loading")}</p>}
+                {!taxLoading && cardQuote && <TaxQuoteSummary title={t("purchase.payCard")} decision={cardQuote.decision} />}
+                {!taxLoading && plisioQuote && <TaxQuoteSummary title={t("purchase.payCrypto")} decision={plisioQuote.decision} />}
+                {!taxLoading && !cardQuote && !plisioQuote && <p className="text-xs text-muted-foreground">{t("purchase.tax.unavailable")}</p>}
+              </div>
               <Button
                 onClick={handleCardPay}
-                disabled={cardLoading || cryptoLoading || availabilityLoading || !cardAvailable || !billingValid}
+                disabled={cardLoading || cryptoLoading || availabilityLoading || taxLoading || !cardAvailable || !billingValid || !cardQuote}
                 className="disabled:opacity-60 group relative w-full overflow-hidden rounded-xl px-4 py-3.5 font-semibold text-primary-foreground shadow-glow transition hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
                 style={{ background: "var(--gradient-primary)" }}
               >
@@ -230,10 +267,10 @@ export function PurchaseCard() {
 
               <Button
                 onClick={async () => {
-                  if (cryptoLoading || !billingValid) return;
+                  if (cryptoLoading || !billingValid || !plisioQuote) return;
                   setCryptoLoading(true);
                   try {
-                    const res = await createPlisio({ data: { credits, billing } });
+                    const res = await createPlisio({ data: { credits, billing, quoteId: plisioQuote.id, origin: window.location.origin } });
                     if (res?.invoice_url) {
                       window.location.href = res.invoice_url;
                     } else {
@@ -245,7 +282,7 @@ export function PurchaseCard() {
                     setCryptoLoading(false);
                   }
                 }}
-                disabled={cryptoLoading || cardLoading || !billingValid}
+                disabled={cryptoLoading || cardLoading || taxLoading || !billingValid || !plisioQuote}
                 className="group relative w-full overflow-hidden rounded-xl px-4 py-3.5 font-semibold border border-primary/30 bg-background/60 backdrop-blur hover:border-primary/60 hover:text-primary transition disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 <span className="relative flex items-center justify-center gap-2">
@@ -281,6 +318,25 @@ export function PurchaseCard() {
   );
 }
 
+
+function TaxQuoteSummary({ title, decision }: { title: string; decision: PurchaseTaxDecision }) {
+  const { t, i18n } = useTranslation();
+  const money = (minor: number) => new Intl.NumberFormat(i18n.language, { style: "currency", currency: "EUR" }).format(minor / 100);
+  return (
+    <div className="border-t border-border/60 pt-2 text-xs space-y-1">
+      <p className="font-medium">{title}</p>
+      {decision.status === "decided" ? (
+        <>
+          <div className="flex justify-between gap-2"><span>{t("purchase.tax.net")}</span><span>{money(decision.netMinor!)}</span></div>
+          <div className="flex justify-between gap-2"><span>{t("purchase.tax.tax")} ({(decision.rateBps ?? 0) / 100}%)</span><span>{money(decision.taxMinor!)}</span></div>
+          <p className="text-muted-foreground">{decision.jurisdiction} · {t(`purchase.tax.${decision.treatment}`)}</p>
+        </>
+      ) : <p className="text-muted-foreground">{t("purchase.tax.review")}</p>}
+      <div className="flex justify-between gap-2 font-semibold"><span>{t("purchase.tax.total")}</span><span>{money(decision.totalMinor)}</span></div>
+      <p className="text-[11px] text-muted-foreground">{t("purchase.tax.finalPrice")}</p>
+    </div>
+  );
+}
 
 function Feature({ icon: Icon, text }: { icon: any; text: string }) {
   return (

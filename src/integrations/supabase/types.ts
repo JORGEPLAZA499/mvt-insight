@@ -324,6 +324,8 @@ export type Database = {
           request_id: string
           return_origin: string
           status: string
+          tax_decision: Json | null
+          tax_quote_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -342,6 +344,8 @@ export type Database = {
           request_id: string
           return_origin?: string
           status?: string
+          tax_decision?: Json | null
+          tax_quote_id?: string | null
         }
         Update: {
           account_id?: string
@@ -359,6 +363,8 @@ export type Database = {
           request_id?: string
           return_origin?: string
           status?: string
+          tax_decision?: Json | null
+          tax_quote_id?: string | null
         }
         Relationships: []
       }
@@ -408,6 +414,8 @@ export type Database = {
           order_number: string
           processed_at: string | null
           status: string
+          tax_decision: Json | null
+          tax_quote_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -420,6 +428,8 @@ export type Database = {
           order_number: string
           processed_at?: string | null
           status?: string
+          tax_decision?: Json | null
+          tax_quote_id?: string | null
         }
         Update: {
           account_id?: string
@@ -431,6 +441,48 @@ export type Database = {
           order_number?: string
           processed_at?: string | null
           status?: string
+          tax_decision?: Json | null
+          tax_quote_id?: string | null
+        }
+        Relationships: []
+      }
+      purchase_tax_quotes: {
+        Row: {
+          account_id: string
+          billing_country: string
+          created_at: string
+          credits: number
+          customer_type: string
+          decision: NonNullable<Json>
+          environment: string
+          gateway: string
+          id: string
+          product_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          billing_country: string
+          created_at?: string
+          credits: number
+          customer_type: string
+          decision: NonNullable<Json>
+          environment: string
+          gateway: string
+          id?: string
+          product_code: string
+        }
+        Update: {
+          account_id?: string
+          billing_country?: string
+          created_at?: string
+          credits?: number
+          customer_type?: string
+          decision?: NonNullable<Json>
+          environment?: string
+          gateway?: string
+          id?: string
+          product_code?: string
         }
         Relationships: []
       }
@@ -579,6 +631,7 @@ export type Database = {
           sent_at: string | null
           series: string
           tax_country: string | null
+          tax_decision: Json | null
           tax_note: string | null
           vat_rate: number | null
         }
@@ -607,6 +660,7 @@ export type Database = {
           sent_at?: string | null
           series: string
           tax_country?: string | null
+          tax_decision?: Json | null
           tax_note?: string | null
           vat_rate?: number | null
         }
@@ -634,6 +688,7 @@ export type Database = {
           sent_at?: string | null
           series?: string
           tax_country?: string | null
+          tax_decision?: Json | null
           tax_note?: string | null
           vat_rate?: number | null
         }
@@ -645,10 +700,15 @@ export type Database = {
           country: string
           customer_type: string
           ends_before: string | null
+          environment: string
           issuer_vat: string
+          jurisdiction: string | null
           note: string
           rate: number
+          rate_basis_points: number | null
+          seller_registration_verified: boolean
           starts_on: string
+          treatment: string | null
         }
         ComputedFields: never
         Insert: {
@@ -656,20 +716,30 @@ export type Database = {
           country: string
           customer_type: string
           ends_before?: string | null
+          environment?: string
           issuer_vat: string
+          jurisdiction?: string | null
           note: string
           rate: number
+          rate_basis_points?: number | null
+          seller_registration_verified?: boolean
           starts_on: string
+          treatment?: string | null
         }
         Update: {
           category?: string
           country?: string
           customer_type?: string
           ends_before?: string | null
+          environment?: string
           issuer_vat?: string
+          jurisdiction?: string | null
           note?: string
           rate?: number
+          rate_basis_points?: number | null
+          seller_registration_verified?: boolean
           starts_on?: string
+          treatment?: string | null
         }
         Relationships: []
       }
@@ -739,6 +809,7 @@ export type Database = {
           sent_at: string | null
           series: string
           tax_country: string | null
+          tax_decision: Json | null
           tax_note: string | null
           vat_rate: number | null
         }[]

@@ -134,7 +134,24 @@
     "cardError": "Card payment could not be started. Please try again in a few minutes.",
     "paymentPending": "We are confirming your payment. Credits will appear once it is verified.",
     "paymentFailed": "The payment was not completed. No credits were charged.",
-    "paymentSandbox": "Test payment confirmed: test credits added to a separate, non-usable balance."
+    "paymentSandbox": "Test payment confirmed: test credits added to a separate, non-usable balance.",
+    "tax": {
+      "title": "Breakdown before payment",
+      "loading": "Checking tax treatment…",
+      "unavailable": "Enter the country and customer type to see the breakdown.",
+      "net": "Taxable base",
+      "tax": "VAT / tax",
+      "total": "Final total",
+      "finalPrice": "Advertised final price: no further tax will be added to the charge.",
+      "review": "Tax treatment is pending review. No unconfigured rate will be applied.",
+      "domestic_standard": "Domestic VAT included",
+      "reverse_charge": "Reverse charge",
+      "out_of_scope": "Outside the scope of VAT",
+      "local_tax": "Configured local tax",
+      "exempt": "Configured exemption",
+      "zero_rated": "Configured 0% rate",
+      "review_required": "Pending review"
+    }
   },
   "analysis": {
     "tabs": {
@@ -216,7 +233,11 @@
     },
     "legal": {
       "title": "Legal notice",
-      "body": "Spyware Forensic Analyzer is a preliminary forensic analysis tool. Results are technical indicators based on known patterns and do not constitute an absolute certification of infection. Analysis must be performed only with explicit consent from the device owner. We do not share data with third parties."
+      "body": "Spyware Forensic Analyzer is a preliminary forensic analysis tool. Results are technical indicators based on known patterns and do not constitute an absolute certification of infection. Analysis must be performed only with explicit consent from the device owner. We do not share data with third parties.",
+      "contactTitle": "Commercial contact and buyer support",
+      "contactBody": "Buyer support from {{company}}.",
+      "phoneLabel": "Phone",
+      "emailLabel": "Email"
     },
     "legalNotice": "Independent platform. Not affiliated, certified, or endorsed by Amnesty International. Mobile Verification Toolkit, MVT, is an open source tool used as a technical analysis component.",
     "footer": {

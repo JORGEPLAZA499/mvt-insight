@@ -1,17 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from '@tanstack/react-start/server';
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 import { billingSchema, type InvoiceBilling } from './invoice-billing';
+import { purchaseTaxQuoteForCheckout } from './purchase-tax.server';
 
 const ANALYSIS_COST = 98;
 
 export const createPlisioInvoice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { credits: number; billing: InvoiceBilling }) =>
+  .inputValidator((input: { credits: number; billing: InvoiceBilling; quoteId: string; origin: string }) =>
     z
       .object({
         billing: billingSchema,
+        quoteId: z.string().uuid(),
+        origin: z.string().url().max(256),
         credits: z
           .number()
           .int()
@@ -22,13 +26,16 @@ export const createPlisioInvoice = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ context, data }) => {
+    if (getRequestHeader('origin') !== data.origin) throw new Error('checkout_unavailable');
     const apiKey = process.env.PLISIO_API_KEY;
     if (!apiKey) throw new Error("PLISIO_API_KEY no configurada");
+    const quote = await purchaseTaxQuoteForCheckout(context.userId, data.quoteId, 'plisio', 'live', data.credits, data.billing);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const credits = data.credits;
-    const amountEur = credits; // 1 crédito = 1 €
+    const amountMinor = quote.decision.totalMinor;
+    const amountEur = amountMinor / 100;
     const analyses = credits / ANALYSIS_COST;
     const orderNumber = crypto.randomUUID();
 
@@ -71,6 +78,8 @@ export const createPlisioInvoice = createServerFn({ method: "POST" })
       credits,
       amount_eur: amountEur,
       status: "pending",
+      tax_quote_id: quote.id,
+      tax_decision: quote.decision,
     });
     if (insErr) {
       console.error("[plisio] insert pending failed", insErr);

@@ -134,7 +134,24 @@
     "cardError": "No se pudo iniciar el pago con tarjeta. Inténtalo de nuevo en unos minutos.",
     "paymentPending": "Estamos confirmando tu pago. Los créditos aparecerán en cuanto se verifique.",
     "paymentFailed": "El pago no se completó. No se ha cobrado ningún crédito.",
-    "paymentSandbox": "Pago de prueba confirmado: créditos de prueba abonados en un saldo aparte (no utilizables)."
+    "paymentSandbox": "Pago de prueba confirmado: créditos de prueba abonados en un saldo aparte (no utilizables).",
+    "tax": {
+      "title": "Desglose antes de pagar",
+      "loading": "Calculando el tratamiento fiscal…",
+      "unavailable": "Introduce el país y el tipo de cliente para ver el desglose.",
+      "net": "Base imponible",
+      "tax": "IVA / impuestos",
+      "total": "Total final",
+      "finalPrice": "Precio final anunciado: no se añadirá otro impuesto al cobro.",
+      "review": "Tratamiento fiscal pendiente de revisión. No se aplicará ningún tipo no configurado.",
+      "domestic_standard": "IVA doméstico incluido",
+      "reverse_charge": "Inversión del sujeto pasivo",
+      "out_of_scope": "Fuera del ámbito del IVA",
+      "local_tax": "Impuesto local configurado",
+      "exempt": "Exención configurada",
+      "zero_rated": "Tipo 0 % configurado",
+      "review_required": "Pendiente de revisión"
+    }
   },
   "analysis": {
     "tabs": {
@@ -216,7 +233,11 @@
     },
     "legal": {
       "title": "Aviso legal",
-      "body": "Spyware Forensic Analyzer es una herramienta de análisis forense preliminar. Los resultados son indicios técnicos basados en patrones conocidos y no constituyen una certificación absoluta de infección. El análisis debe realizarse únicamente con el consentimiento explícito del propietario del dispositivo. No compartimos datos con terceros."
+      "body": "Spyware Forensic Analyzer es una herramienta de análisis forense preliminar. Los resultados son indicios técnicos basados en patrones conocidos y no constituyen una certificación absoluta de infección. El análisis debe realizarse únicamente con el consentimiento explícito del propietario del dispositivo. No compartimos datos con terceros.",
+      "contactTitle": "Contacto comercial y soporte para compradores",
+      "contactBody": "Atención a compradores de {{company}}.",
+      "phoneLabel": "Teléfono",
+      "emailLabel": "Correo electrónico"
     },
     "legalNotice": "Plataforma independiente. No afiliada, certificada ni respaldada por Amnesty International. Mobile Verification Toolkit, MVT, es una herramienta open source utilizada como componente técnico de análisis.",
     "footer": {

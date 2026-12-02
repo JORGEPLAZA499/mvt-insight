@@ -556,6 +556,7 @@ export type Database = {
       }
       rpj_invoice_jobs: {
         Row: {
+          accepted_at: string | null
           amount_minor: number
           billing: NonNullable<Json>
           category: string
@@ -567,11 +568,14 @@ export type Database = {
           issued_at: string | null
           issuer_vat: string | null
           last_error: string | null
+          last_rotation_reason: string | null
           locked_until: string | null
           next_attempt: string
           paid_at: string
           provider_message: string | null
           sale_key: string
+          send_generation: number
+          send_key: string | null
           sent_at: string | null
           series: string
           tax_country: string | null
@@ -580,6 +584,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted_at?: string | null
           amount_minor: number
           billing: NonNullable<Json>
           category: string
@@ -591,11 +596,14 @@ export type Database = {
           issued_at?: string | null
           issuer_vat?: string | null
           last_error?: string | null
+          last_rotation_reason?: string | null
           locked_until?: string | null
           next_attempt?: string
           paid_at: string
           provider_message?: string | null
           sale_key: string
+          send_generation?: number
+          send_key?: string | null
           sent_at?: string | null
           series: string
           tax_country?: string | null
@@ -603,6 +611,7 @@ export type Database = {
           vat_rate?: number | null
         }
         Update: {
+          accepted_at?: string | null
           amount_minor?: number
           billing?: NonNullable<Json>
           category?: string
@@ -614,11 +623,14 @@ export type Database = {
           issued_at?: string | null
           issuer_vat?: string | null
           last_error?: string | null
+          last_rotation_reason?: string | null
           locked_until?: string | null
           next_attempt?: string
           paid_at?: string
           provider_message?: string | null
           sale_key?: string
+          send_generation?: number
+          send_key?: string | null
           sent_at?: string | null
           series?: string
           tax_country?: string | null
@@ -704,6 +716,7 @@ export type Database = {
       claim_rpj_invoice: {
         Args: Record<PropertyKey, never>
         Returns: {
+          accepted_at: string | null
           amount_minor: number
           billing: NonNullable<Json>
           category: string
@@ -715,11 +728,14 @@ export type Database = {
           issued_at: string | null
           issuer_vat: string | null
           last_error: string | null
+          last_rotation_reason: string | null
           locked_until: string | null
           next_attempt: string
           paid_at: string
           provider_message: string | null
           sale_key: string
+          send_generation: number
+          send_key: string | null
           sent_at: string | null
           series: string
           tax_country: string | null
@@ -789,6 +805,13 @@ export type Database = {
       rpj_invoice_retry_sync: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      rpj_invoice_rotate_send_key: {
+        Args: { p_expected: number; p_job: string; p_reason: string }
+        Returns: {
+          new_generation: number
+          new_key: string
+        }[]
       }
     }
     Enums: {

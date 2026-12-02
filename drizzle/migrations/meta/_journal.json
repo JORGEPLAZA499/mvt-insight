@@ -36,6 +36,13 @@
       "when": 1796170170814,
       "tag": "0004_invoice_dispatch_on_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796172864335,
+      "tag": "0005_invoice_send_key_generation",
+      "breakpoints": true
     }
   ]
 }

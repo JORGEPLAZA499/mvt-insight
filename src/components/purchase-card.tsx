@@ -4,6 +4,7 @@ import { CreditCard, Bitcoin, ShieldCheck, Sparkles, X, FileText, ScanSearch, Lo
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { billingSchema, type InvoiceBilling } from "@/lib/invoice-billing";
 import { createPlisioInvoice } from "@/lib/plisio.functions";
 import { createMollieCheckout, getMollieAvailability } from "@/lib/mollie.functions";
 
@@ -49,6 +50,8 @@ const CREDIT_OPTIONS = Array.from({ length: 10 }, (_, i) => (i + 1) * ANALYSIS_C
 export function PurchaseCard() {
   const { t } = useTranslation();
   const open = usePurchaseCardOpen();
+  const [billing,setBilling]=useState<InvoiceBilling>({email:"",name:"",address:"",city:"",postal:"",country:"",customerType:"individual",taxId:""});
+  const billingValid=billingSchema.safeParse(billing).success;
   const [credits, setCredits] = useState<number>(ANALYSIS_COST);
   const [cardAvailable, setCardAvailable] = useState(false);
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
@@ -71,11 +74,11 @@ export function PurchaseCard() {
   }, [open, fetchAvailability]);
 
   async function handleCardPay() {
-    if (cardLoading || !cardAvailable) return;
+    if (cardLoading || !cardAvailable || !billingValid) return;
     setCardLoading(true);
     requestId.current ??= crypto.randomUUID();
     try {
-      const res = await createMollie({ data: { credits, requestId: requestId.current, origin: window.location.origin } });
+      const res = await createMollie({ data: { credits, billing, requestId: requestId.current, origin: window.location.origin } });
       if ("error" in res) {
         if (res.error === "card_unavailable") setCardAvailable(false);
         if (res.error === "payment_finished") requestId.current = null;
@@ -106,7 +109,7 @@ export function PurchaseCard() {
             "linear-gradient(135deg, color-mix(in oklab, var(--primary) 60%, transparent), color-mix(in oklab, var(--accent) 40%, transparent), transparent)",
         }}
       >
-        <div className="relative rounded-[15px] bg-card/95 backdrop-blur-xl p-6 md:p-8 overflow-hidden">
+        <div className="relative rounded-[15px] bg-card/95 backdrop-blur-xl p-6 md:p-8 max-h-[90dvh] overflow-y-auto">
           {/* glow orbs */}
           <div
             aria-hidden
@@ -175,6 +178,19 @@ export function PurchaseCard() {
               </div>
 
 
+              <fieldset disabled={cardLoading || cryptoLoading} className="mt-4 grid grid-cols-2 gap-2">
+                <legend className="mb-2 font-semibold">{t("purchase.billing")}</legend>
+                {(["email","name","address","city","postal","country","taxId"] as const).map(field=><label key={field} className="text-xs">{t("purchase.billing_"+field)}
+                  <input type={field==="email"?"email":"text"} maxLength={field==="country"?2:field==="email"?254:180}
+                    className="block w-full rounded border bg-background p-2" value={billing[field]} onChange={e=>{
+                      setBilling({...billing,[field]:field==="country"?e.target.value.toUpperCase():e.target.value});requestId.current=null;
+                    }}/></label>)}
+                <label className="text-xs">{t("purchase.billing_type")}
+                  <select className="block w-full rounded border bg-background p-2" value={billing.customerType} onChange={e=>{
+                    setBilling({...billing,customerType:e.target.value==="business"?"business":"individual"});requestId.current=null;
+                  }}><option value="individual">{t("purchase.billing_person")}</option><option value="business">{t("purchase.billing_company")}</option></select>
+                </label>
+              </fieldset>
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground max-w-xl">
                 {t("purchase.description")}
               </p>
@@ -194,7 +210,7 @@ export function PurchaseCard() {
             <div className="md:w-[260px] w-full flex flex-col gap-3">
               <Button
                 onClick={handleCardPay}
-                disabled={cardLoading || availabilityLoading || !cardAvailable}
+                disabled={cardLoading || cryptoLoading || availabilityLoading || !cardAvailable || !billingValid}
                 className="disabled:opacity-60 group relative w-full overflow-hidden rounded-xl px-4 py-3.5 font-semibold text-primary-foreground shadow-glow transition hover:scale-[1.02] active:scale-[0.99] cursor-pointer"
                 style={{ background: "var(--gradient-primary)" }}
               >
@@ -214,10 +230,10 @@ export function PurchaseCard() {
 
               <Button
                 onClick={async () => {
-                  if (cryptoLoading) return;
+                  if (cryptoLoading || !billingValid) return;
                   setCryptoLoading(true);
                   try {
-                    const res = await createPlisio({ data: { credits } });
+                    const res = await createPlisio({ data: { credits, billing } });
                     if (res?.invoice_url) {
                       window.location.href = res.invoice_url;
                     } else {
@@ -229,7 +245,7 @@ export function PurchaseCard() {
                     setCryptoLoading(false);
                   }
                 }}
-                disabled={cryptoLoading}
+                disabled={cryptoLoading || cardLoading || !billingValid}
                 className="group relative w-full overflow-hidden rounded-xl px-4 py-3.5 font-semibold border border-primary/30 bg-background/60 backdrop-blur hover:border-primary/60 hover:text-primary transition disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
                 <span className="relative flex items-center justify-center gap-2">

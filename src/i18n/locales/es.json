@@ -92,6 +92,17 @@
     }
   },
   "purchase": {
+    "billing": "Datos de facturación",
+    "billing_email": "Correo de facturación",
+    "billing_name": "Nombre o razón social",
+    "billing_address": "Dirección fiscal",
+    "billing_city": "Ciudad",
+    "billing_postal": "Código postal",
+    "billing_country": "País (dos letras)",
+    "billing_taxId": "NIF (si corresponde)",
+    "billing_type": "Tipo de cliente",
+    "billing_person": "Particular",
+    "billing_company": "Empresa",
     "close": "Cerrar",
     "badge": "Servicio forense premium",
     "title": "Análisis Forense Móvil",

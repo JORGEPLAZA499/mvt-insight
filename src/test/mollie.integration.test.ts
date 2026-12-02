@@ -120,7 +120,7 @@ describe.skipIf(!RUN)('Mollie real database integration / simulated provider', (
   });
   it('concurrent creation/retries reuse one record, opaque payload and idempotency key',async()=>{
     const requestId=crypto.randomUUID();
-    const results=await Promise.all(Array.from({length:4},()=>startMollieCheckout(a,98,requestId,origin)));
+    const results=await Promise.all(Array.from({length:4},()=>startMollieCheckout(a,98,requestId,origin,{email:'test@example.invalid',name:'Test',address:'Test',city:'Dublin',postal:'',country:'IE',customerType:'individual',taxId:''})));
     const refs=results.map(r=>'reference' in r ? r.reference : null);
     expect(new Set(refs).size).toBe(1);expect(refs[0]).toMatch(/^spyfa_[a-f0-9]{32}$/);
     const {data:orders}=await db.from('mollie_orders').select('*').eq('account_id',a).eq('request_id',requestId);

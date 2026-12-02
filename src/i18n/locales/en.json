@@ -92,6 +92,17 @@
     }
   },
   "purchase": {
+    "billing": "Invoice details",
+    "billing_email": "Invoice email",
+    "billing_name": "Full name or company name",
+    "billing_address": "Billing address",
+    "billing_city": "City",
+    "billing_postal": "Postal code",
+    "billing_country": "Country (two letters)",
+    "billing_taxId": "Tax ID (if applicable)",
+    "billing_type": "Customer type",
+    "billing_person": "Individual",
+    "billing_company": "Business",
     "close": "Close",
     "badge": "Premium forensic service",
     "title": "Mobile Forensic Analysis",

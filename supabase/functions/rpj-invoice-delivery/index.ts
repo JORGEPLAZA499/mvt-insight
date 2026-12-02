@@ -1,0 +1,97 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import pdfMake from "npm:pdfmake@0.2.20/build/pdfmake.js";
+import fonts from "npm:pdfmake@0.2.20/build/vfs_fonts.js";
+import { sendLovableEmail } from "npm:@lovable.dev/email-js@0.1.0";
+
+pdfMake.addVirtualFileSystem(fonts);
+const url = Deno.env.get("SUPABASE_URL")!;
+const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {auth:{persistSession:false}});
+const sender = "noreply@notify.rpjsoftware.com";
+const senderDomain = sender.split("@")[1];
+const emailGateway = "lovable" as string;
+const brand = "RPJ Software";
+function money(cents:number, currency:string) {
+  return new Intl.NumberFormat("en-IE",{style:"currency",currency}).format(cents/100);
+}
+async function documentFor(j:any) {
+  const select=()=>db.from("rpj_invoice_documents").select("pdf_base64,download_token").eq("job_id",j.id).maybeSingle();
+  let {data:doc,error}=await select();
+  if(error) throw new Error("storage");
+  if(doc) return doc;
+  const net=Math.round(j.amount_minor*100/(100+Number(j.vat_rate)));
+  const b=j.billing;
+  const day=(date:string)=>date.slice(0,10);
+  const definition={info:{title:"Invoice "+j.invoice_no},defaultStyle:{fontSize:11},content:[
+    {text:"INVOICE / FACTURA",fontSize:22,bold:true,margin:[0,0,0,14]},
+    {text:"RPJ SOFTWARE INNOVATION LIMITED",bold:true},
+    "56 Fitzwilliam Square, N-Suite B02, Dublin 2, D02 X224, Ireland",
+    "CRO 705961    VAT "+j.issuer_vat,
+    {text:j.invoice_no,bold:true,margin:[0,18,0,4]},
+    "Invoice date: "+day(j.issued_at)+"    Paid: "+day(j.paid_at),
+    {text:"Bill to",bold:true,margin:[0,18,0,4]},b.name,b.address,[b.postal,b.city,b.country].filter(Boolean).join(" "),
+    ...(b.taxId?["Tax ID: "+b.taxId]:[]),b.email,
+    {margin:[0,18,0,12],table:{widths:["*","auto"],body:[
+      [{text:"Product or service",bold:true},{text:"Net amount",bold:true}],
+      [j.description,money(net,j.currency)],
+      ["VAT ("+Number(j.vat_rate)+"%)",money(j.amount_minor-net,j.currency)],
+      [{text:"Total paid",bold:true},{text:money(j.amount_minor,j.currency),bold:true}]
+    ]}}, j.tax_note || "", {text:brand,margin:[0,18,0,0]}]};
+  const pdf_base64=await new Promise<string>((resolve,reject)=>{
+    try { pdfMake.createPdf(definition).getBase64(resolve); } catch(e) { reject(e); }
+  });
+  const result=await db.from("rpj_invoice_documents").insert({job_id:j.id,pdf_base64});
+  if(result.error && result.error.code!=="23505") throw new Error("storage");
+  ({data:doc,error}=await select());
+  if(error||!doc) throw new Error("storage");
+  return doc;
+}
+async function deliver(j:any) {
+  const doc=await documentFor(j);
+  const subject=brand+" | Invoice "+j.invoice_no;
+  const link=url+"/functions/v1/rpj-invoice-delivery?document="+doc.download_token;
+  const text="Invoice "+j.invoice_no+" · "+j.description+" · "+money(j.amount_minor,j.currency)+"\n"+link;
+  const idempotency="rpj-invoice-"+j.id;
+  if(emailGateway==="resend"){
+    const response=await fetch("https://api.resend.com/emails",{method:"POST",
+      headers:{Authorization:"Bearer "+Deno.env.get("RESEND_API_KEY"),"Content-Type":"application/json","Idempotency-Key":idempotency},
+      body:JSON.stringify({from:brand+" <"+sender+">",to:[j.billing.email],subject,text,
+        attachments:[{filename:j.invoice_no+".pdf",content:doc.pdf_base64}]})});
+    if(!response.ok) throw new Error("mail_"+response.status);
+    const result=await response.json();
+    if(!result.id) throw new Error("mail_unknown");
+    return result.id;
+  }
+  await sendLovableEmail({to:j.billing.email,from:brand+" <"+sender+">",sender_domain:senderDomain,subject,text,
+    html:'<p>Invoice '+j.invoice_no+'</p><p><a href="'+link+'">Download PDF / Descargar PDF</a></p>',
+    purpose:"transactional",label:"sales-invoice",idempotency_key:idempotency},
+    {apiKey:Deno.env.get("LOVABLE_API_KEY")!,sendUrl:Deno.env.get("LOVABLE_SEND_URL")});
+  return idempotency;
+}
+Deno.serve(async req=>{
+  const token=new URL(req.url).searchParams.get("document");
+  if(req.method==="GET" && token && /^[0-9a-f-]{36}$/i.test(token)){
+    const {data}=await db.from("rpj_invoice_documents").select("pdf_base64,created_at").eq("download_token",token).maybeSingle();
+    if(!data||Date.parse(data.created_at)<Date.now()-90*86400000) return new Response(null,{status:404});
+    const bytes=Uint8Array.from(atob(data.pdf_base64),c=>c.charCodeAt(0));
+    return new Response(bytes,{headers:{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=invoice.pdf","Cache-Control":"private, no-store","Referrer-Policy":"no-referrer","X-Robots-Tag":"noindex"}});
+  }
+  const key=req.headers.get("x-dispatch-key");
+  if(req.method!=="POST"||!key) return new Response(null,{status:403});
+  const {data:config}=await db.from("rpj_invoice_worker").select("dispatch_key").eq("singleton",true).single();
+  if(!config || config.dispatch_key!==key) return new Response(null,{status:403});
+  if(!Deno.env.get(emailGateway==="resend"?"RESEND_API_KEY":"LOVABLE_API_KEY")) return new Response(null,{status:503});
+  for(let i=0;i<8;i++){
+    const {data,error}=await db.rpc("claim_rpj_invoice");
+    if(error) return new Response(null,{status:503});
+    const j=data?.[0];if(!j) break;
+    try{
+      const mail=await deliver(j);
+      const {error:save}=await db.from("rpj_invoice_jobs").update({sent_at:new Date().toISOString(),provider_message:mail,last_error:null,locked_until:null}).eq("id",j.id);
+      if(save) throw new Error("record");
+    }catch(e){
+      const code=e instanceof Error && /^mail_\d{3}$/.test(e.message)?e.message:"dispatch_failed";
+      await db.from("rpj_invoice_jobs").update({last_error:code,locked_until:null,next_attempt:new Date(Date.now()+900000).toISOString()}).eq("id",j.id).is("sent_at",null);
+    }
+  }
+  return new Response(null,{status:204});
+});
